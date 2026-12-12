@@ -1,4 +1,5 @@
-# Сборка и загрузка в App Store Connect.
+# Публикация в App Store: регистрирует Bundle ID, собирает версию с песочницей, загружает её,
+# ждёт обработки, загружает тексты и скриншоты на 18 языках и отправляет на проверку.
 # Нужные секреты репозитория (Settings → Secrets and variables → Actions):
 #   APPLE_TEAM_ID       — Team ID (developer.apple.com → Membership)
 #   ASC_KEY_ID          — Key ID ключа App Store Connect API (роль Admin)
@@ -7,57 +8,61 @@
 name: App Store
 on:
   workflow_dispatch:
+    inputs:
+      submit:
+        description: Отправить на проверку Apple после загрузки
+        type: boolean
+        default: true
 jobs:
-  upload:
+  publish:
     runs-on: macos-latest
+    timeout-minutes: 150
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      TEAM: ${{ secrets.APPLE_TEAM_ID }}
+      BUILD_NUMBER: ${{ github.run_number }}
     steps:
       - uses: actions/checkout@v4
-      - name: Check secrets
+      - name: Check secrets and write key
         env:
-          TEAM: ${{ secrets.APPLE_TEAM_ID }}
-          KID: ${{ secrets.ASC_KEY_ID }}
-          ISS: ${{ secrets.ASC_ISSUER_ID }}
           P8: ${{ secrets.ASC_KEY_P8 }}
         run: |
-          for v in TEAM KID ISS P8; do
+          for v in TEAM ASC_KEY_ID ASC_ISSUER_ID P8; do
             if [ -z "${!v}" ]; then echo "::error::Не задан секрет ($v). См. комментарий в начале appstore.yml"; exit 1; fi
           done
-      - run: brew install xcodegen
+          printf '%s' "$P8" > "$RUNNER_TEMP/AuthKey.p8"
+          echo "ASC_KEY_PATH=$RUNNER_TEMP/AuthKey.p8" >> "$GITHUB_ENV"
+      - run: brew install xcodegen fastlane
+      - name: Bundle ID and app record
+        run: fastlane mac prepare
       - run: xcodegen generate
       - name: Archive (App Store configuration, sandboxed)
-        env:
-          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
         run: |
-          KEY="$RUNNER_TEMP/AuthKey.p8"
-          printf '%s' "$ASC_KEY_P8" > "$KEY"
           xcodebuild -project FantasticReaderOCR.xcodeproj -scheme FantasticReaderOCR \
             -configuration AppStore -archivePath "$RUNNER_TEMP/FR.xcarchive" archive \
-            DEVELOPMENT_TEAM="${{ secrets.APPLE_TEAM_ID }}" \
-            CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$KEY" \
-            -authenticationKeyID "${{ secrets.ASC_KEY_ID }}" \
-            -authenticationKeyIssuerID "${{ secrets.ASC_ISSUER_ID }}"
-      - name: Upload to App Store Connect
+            DEVELOPMENT_TEAM="$TEAM" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            -allowProvisioningUpdates -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+      - name: Upload build
         run: |
-          KEY="$RUNNER_TEMP/AuthKey.p8"
           cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
           <plist version="1.0"><dict>
             <key>method</key><string>app-store-connect</string>
             <key>destination</key><string>upload</string>
-            <key>teamID</key><string>${{ secrets.APPLE_TEAM_ID }}</string>
+            <key>teamID</key><string>$TEAM</string>
             <key>signingStyle</key><string>automatic</string>
             <key>manageAppVersionAndBuildNumber</key><false/>
           </dict></plist>
           PLIST
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/FR.xcarchive" \
             -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/export" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$KEY" \
-            -authenticationKeyID "${{ secrets.ASC_KEY_ID }}" \
-            -authenticationKeyIssuerID "${{ secrets.ASC_ISSUER_ID }}"
-      - name: Clean up key
+            -allowProvisioningUpdates -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+      - name: Metadata, screenshots, submit for review
+        run: fastlane mac release submit:${{ inputs.submit }}
+      - name: Remove key
         if: always()
         run: rm -f "$RUNNER_TEMP/AuthKey.p8"

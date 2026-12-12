@@ -50,7 +50,18 @@ struct ContentView: View {
             return true
         }
         .sheet(isPresented: $state.showSettings) { SettingsView().environmentObject(state) }
-        .onAppear { if state.engine == .cloudVision && state.visionKey.isEmpty { state.showSettings = true } }
+        .onAppear {
+            // Файлы, переданные при запуске (open -a … файл или из командной строки).
+            let files = CommandLine.arguments.dropFirst()
+                .filter { $0.hasPrefix("/") && FileManager.default.fileExists(atPath: $0) }
+                .map { URL(fileURLWithPath: $0) }
+            if !files.isEmpty {
+                state.add(urls: files)
+                if UserDefaults.standard.bool(forKey: "autoRecognize") { Task { await state.recognizeAll() } }
+            } else if state.engine == .cloudVision && state.visionKey.isEmpty {
+                state.showSettings = true
+            }
+        }
     }
 
     // MARK: Верхняя панель (как в FineReader)

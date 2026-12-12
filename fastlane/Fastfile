@@ -1,0 +1,59 @@
+# Публикация в App Store через App Store Connect API (ключ .p8, без входа по Apple ID).
+default_platform(:mac)
+
+BUNDLE = "com.arthuralend.fantasticreaderocr"
+VERSION = "1.0.0"
+
+def asc_login
+  Spaceship::ConnectAPI.auth(key_id: ENV.fetch("ASC_KEY_ID"), issuer_id: ENV.fetch("ASC_ISSUER_ID"),
+                             filepath: ENV.fetch("ASC_KEY_PATH"))
+end
+
+platform :mac do
+  # Регистрирует Bundle ID и проверяет, что приложение создано в App Store Connect.
+  lane :prepare do
+    asc_login
+    unless Spaceship::ConnectAPI::BundleId.find(BUNDLE)
+      Spaceship::ConnectAPI::BundleId.create(name: "Fantastic Reader OCR", platform: "MAC_OS", identifier: BUNDLE)
+      UI.success("Зарегистрирован Bundle ID #{BUNDLE}")
+    end
+    unless Spaceship::ConnectAPI::App.find(BUNDLE)
+      UI.user_error!("В App Store Connect нет приложения с Bundle ID #{BUNDLE}. " \
+                     "Создайте его: Apps → + → New App (macOS, имя Fantastic Reader OCR, язык English (U.S.), " \
+                     "Bundle ID #{BUNDLE}, SKU fantasticreaderocr). Apple не даёт сделать это через API.")
+    end
+  end
+
+  # Ждёт обработки сборки, загружает тексты и скриншоты, по желанию отправляет на проверку.
+  lane :release do |options|
+    asc_login
+    app = Spaceship::ConnectAPI::App.find(BUNDLE)
+    build_number = ENV.fetch("BUILD_NUMBER")
+    UI.message("Жду обработки сборки #{build_number}…")
+    90.times do
+      build = Spaceship::ConnectAPI::Build.all(app_id: app.id, version: VERSION, build_number: build_number,
+                                               platform: "MAC_OS").first
+      state = build&.processing_state
+      break if state == "VALID"
+      UI.user_error!("Сборка #{build_number}: #{state}") if %w[FAILED INVALID].include?(state)
+      sleep 60
+    end
+    submit = options[:submit].to_s == "true"
+    deliver(
+      platform: "osx",
+      app_identifier: BUNDLE,
+      app_version: VERSION,
+      build_number: build_number,
+      skip_binary_upload: true,
+      metadata_path: "./fastlane/metadata",
+      screenshots_path: "./fastlane/screenshots",
+      skip_screenshots: !Dir.exist?("./fastlane/screenshots"),
+      overwrite_screenshots: true,
+      force: true,
+      run_precheck_before_submit: false,
+      submit_for_review: submit,
+      automatic_release: true,
+      submission_information: { export_compliance_uses_encryption: false, add_id_info_uses_idfa: false }
+    )
+  end
+end
