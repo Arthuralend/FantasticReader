@@ -52,6 +52,7 @@ struct ContentView: View {
         .sheet(isPresented: $state.showSettings) { SettingsView().environmentObject(state) }
         .onAppear {
             // Файлы, переданные при запуске (open -a … файл или из командной строки).
+            if UserDefaults.standard.string(forKey: "screenshotPath") != nil { NSLog("FR: onAppear args=%@", CommandLine.arguments.description) }
             let files = CommandLine.arguments.dropFirst()
                 .filter { $0.hasPrefix("/") && FileManager.default.fileExists(atPath: $0) }
                 .map { URL(fileURLWithPath: $0) }
@@ -60,6 +61,7 @@ struct ContentView: View {
                 if UserDefaults.standard.bool(forKey: "autoRecognize") {
                     Task {
                         await state.recognizeAll()
+                        NSLog("FR: recognized, windows=%d error=%@", NSApp.windows.count, state.error ?? "-")
                         #if !APPSTORE
                         if let path = UserDefaults.standard.string(forKey: "screenshotPath") { await Screenshot.save(to: path) }
                         #endif
@@ -556,6 +558,7 @@ struct RegionBox: View {
 @MainActor
 enum Screenshot {
     static func save(to path: String) async {
+        for w in NSApp.windows { NSLog("FR: window %@ visible=%d frame=%@", w.title, w.isVisible ? 1 : 0, NSStringFromRect(w.frame)) }
         guard let window = NSApp.windows.first(where: { $0.isVisible && $0.contentView != nil }) else { exit(2) }
         window.setFrame(NSRect(x: 0, y: 0, width: 1280, height: 800), display: true)
         window.center()
@@ -567,7 +570,8 @@ enum Screenshot {
                                          colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) else { exit(2) }
         rep.size = b.size
         view.cacheDisplay(in: b, to: rep)
-        try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
+        do { try rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path)) }
+        catch { NSLog("FR: write failed %@", error.localizedDescription) }
         NSApp.terminate(nil)
     }
 }
