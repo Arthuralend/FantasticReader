@@ -14,9 +14,7 @@ body = ImageFont.truetype(mono, 34)
 
 y = 170
 d.text((W // 2, y), "THE LIGHTHOUSE KEEPER", font=title, fill=(30, 30, 30), anchor="mm")
-y += 80
-d.text((W // 2, y), "Chapter One", font=sub, fill=(60, 60, 60), anchor="mm")
-y += 120
+y += 140
 paras = [
     "The storm came in from the west late in the afternoon, and by evening the old lighthouse "
     "was the only light left on the whole coast. Martin climbed the spiral stairs slowly, "
@@ -39,6 +37,5 @@ for p in paras:
         d.text((x, y + random.randint(-1, 1)), line, font=body, fill=(35, 35, 40))
         y += 52
     y += 40
-d.text((W // 2, H - 150), "— 1 —", font=sub, fill=(80, 80, 80), anchor="mm")
 img = img.rotate(-0.6, resample=Image.BICUBIC, fillcolor=(246, 243, 236)).filter(ImageFilter.GaussianBlur(0.6))
 img.save("tools/screenshots/sample-page.png", optimize=True)

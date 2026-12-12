@@ -15,7 +15,7 @@ for pair in $pairs; do
   waiter=$!
   for _ in $(seq 40); do [ -f "$OUT/$dir/1_main.png" ] && break; sleep 1; done
   sleep 2; kill $waiter 2>/dev/null || true
-  if [ -f "$OUT/$dir/1_main.png" ]; then echo "ok $dir $(sips -g pixelWidth -g pixelHeight "$OUT/$dir/1_main.png" | tail -2 | tr -s ' \n' ' ')"
+  if [ -f "$OUT/$dir/1_main.png" ]; then python3 "$HERE/compose.py" "$OUT/$dir/1_main.png"; echo "ok $dir $(sips -g pixelWidth -g pixelHeight "$OUT/$dir/1_main.png" | tail -2 | tr -s ' \n' ' ')"
   else echo "::warning::нет скриншота для $dir"; tail -20 "$OUT/../log-$dir.txt" 2>/dev/null || true; fail=1; fi
   pkill -f "$APP/Contents/MacOS" || true; sleep 1
 done

@@ -63,7 +63,7 @@ struct ContentView: View {
                     Task {
                         await state.recognizeAll()
                         NSLog("FR: recognized, windows=%d error=%@", NSApp.windows.count, state.error ?? "-")
-                        #if !APPSTORE
+                        #if !APPSTORE || SCREENSHOTS
                         if let path = UserDefaults.standard.string(forKey: "screenshotPath") { await Screenshot.save(to: path) }
                         #endif
                     }
@@ -554,7 +554,7 @@ struct RegionBox: View {
     }
 }
 
-#if !APPSTORE
+#if !APPSTORE || SCREENSHOTS
 /// Снимок собственного окна для страницы App Store (запуск с -screenshotPath; разрешения не нужны).
 @MainActor
 enum Screenshot {

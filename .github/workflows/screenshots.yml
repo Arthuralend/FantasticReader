@@ -17,7 +17,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: brew install xcodegen
-      - run: ./build-app.sh
+      - name: Build (App Store feature set, without sandbox so the app can save its own screenshot)
+        run: |
+          xcodegen generate --quiet
+          xcodebuild -project FantasticReaderOCR.xcodeproj -scheme FantasticReaderOCR -configuration Release \
+            -derivedDataPath build CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= \
+            SWIFT_ACTIVE_COMPILATION_CONDITIONS="APPSTORE SCREENSHOTS" -quiet build
+          cp -R "build/Build/Products/Release/Fantastic Reader OCR.app" .
+      - run: python3 -m pip install --quiet --break-system-packages pillow
       - run: tools/screenshots/take.sh "Fantastic Reader OCR.app" fastlane/screenshots
         env:
           LOCALES: ${{ inputs.locales }}
