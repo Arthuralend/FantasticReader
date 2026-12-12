@@ -10,17 +10,22 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
+      - run: brew install xcodegen
       - run: ./make-dmg.sh
+      - name: Check localizations
+        run: |
+          ls "Fantastic Reader OCR.app/Contents/Resources" | grep lproj
+          test -f "Fantastic Reader OCR.app/Contents/Resources/ru.lproj/Localizable.strings"
       - uses: actions/upload-artifact@v4
         with:
-          name: FantasticReader-dmg
-          path: FantasticReader.dmg
+          name: FantasticReaderOCR-dmg
+          path: FantasticReaderOCR.dmg
       - name: Publish release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="${{ github.ref_type == 'tag' && github.ref_name || 'v1.0' }}"
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --target "${{ github.sha }}" \
-            --title "FantasticReader $TAG" \
-            --notes "Скачайте FantasticReader.dmg, откройте и перетащите приложение в Applications. Если macOS блокирует запуск - правый клик, Открыть."
-          gh release upload "$TAG" FantasticReader.dmg --clobber
+            --title "Fantastic Reader OCR $TAG" \
+            --notes "Download FantasticReaderOCR.dmg, open it and drag the app to Applications. If macOS blocks the first launch: right-click the app, Open."
+          gh release upload "$TAG" FantasticReaderOCR.dmg --clobber

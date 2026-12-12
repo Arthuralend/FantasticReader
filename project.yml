@@ -1,0 +1,64 @@
+# Xcode-проект генерируется командой: xcodegen generate   (brew install xcodegen)
+name: FantasticReaderOCR
+options:
+  deploymentTarget:
+    macOS: "13.0"
+  developmentLanguage: en
+configs:
+  Debug: debug
+  Release: release      # DMG для сайта/GitHub: без песочницы, с Tesseract
+  AppStore: release     # Mac App Store: песочница, без Tesseract
+settings:
+  base:
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+targets:
+  FantasticReaderOCR:
+    type: application
+    platform: macOS
+    sources:
+      - path: Sources/FantasticReader
+      - path: Resources/Assets.xcassets
+      - path: Resources/Localizable.xcstrings
+    info:
+      path: Resources/Info.plist
+      properties:
+        CFBundleName: Fantastic Reader OCR
+        CFBundleDisplayName: Fantastic Reader OCR
+        CFBundleDevelopmentRegion: en
+        CFBundleIdentifier: $(PRODUCT_BUNDLE_IDENTIFIER)
+        CFBundleExecutable: $(EXECUTABLE_NAME)
+        CFBundlePackageType: APPL
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleIconName: AppIcon
+        LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
+        LSApplicationCategoryType: public.app-category.productivity
+        ITSAppUsesNonExemptEncryption: false
+        NSHumanReadableCopyright: "© 2026 Fantastic Reader OCR"
+    settings:
+      base:
+        PRODUCT_NAME: Fantastic Reader OCR
+        PRODUCT_MODULE_NAME: FantasticReader
+        # Замените на свой Bundle ID, зарегистрированный в Apple Developer
+        PRODUCT_BUNDLE_IDENTIFIER: com.arthuralend.fantasticreaderocr
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ENABLE_HARDENED_RUNTIME: YES
+        SWIFT_EMIT_LOC_STRINGS: YES
+        LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+        CODE_SIGN_STYLE: Automatic
+        DEAD_CODE_STRIPPING: YES
+      configs:
+        AppStore:
+          CODE_SIGN_ENTITLEMENTS: Resources/AppStore.entitlements
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: APPSTORE
+schemes:
+  FantasticReaderOCR:
+    build:
+      targets:
+        FantasticReaderOCR: all
+    run:
+      config: Debug
+    archive:
+      config: AppStore

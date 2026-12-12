@@ -29,7 +29,7 @@ struct PageItem: Identifiable {
     var regions: [Region] = []
 
     var label: String {
-        pageIndex.map { "\(url.deletingPathExtension().lastPathComponent) · стр. \($0 + 1)" } ?? url.lastPathComponent
+        pageIndex.map { String(localized: "\(url.deletingPathExtension().lastPathComponent) · p. \($0 + 1)") } ?? url.lastPathComponent
     }
 
     /// Строки, попавшие в области. Удалённые/обрезанные области убирают «мусор».
@@ -43,9 +43,9 @@ enum PDFMode: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .image: return "Только изображение (как скан)"
-        case .imageText: return "Изображение + текстовый слой (поиск и копирование)"
-        case .text: return "Только текст выбранным шрифтом"
+        case .image: return String(localized: "Image only (as scanned)")
+        case .imageText: return String(localized: "Image + text layer (searchable, copyable)")
+        case .text: return String(localized: "Text only, in the selected font")
         }
     }
 }
@@ -53,6 +53,15 @@ enum PDFMode: String, CaseIterable, Identifiable {
 enum OCREngine: String, CaseIterable, Identifiable {
     case cloudVision, apple, tesseract
     var id: String { rawValue }
+
+    /// В версии для App Store нет Tesseract: песочница не позволяет запускать внешнюю программу.
+    static var available: [OCREngine] {
+        #if APPSTORE
+        return [.cloudVision, .apple]
+        #else
+        return allCases
+        #endif
+    }
     var title: String {
         switch self {
         case .cloudVision: return "Google Cloud Vision"
@@ -68,7 +77,7 @@ final class AppState: ObservableObject {
     @Published var selection: UUID? { didSet { selectedRegion = nil; drawMode = false; updatePreview() } }
     @Published var preview: NSImage?
     @Published var busy = false
-    @Published var status = "Откройте фото или PDF"
+    @Published var status = String(localized: "Open a photo or PDF")
     @Published var error: String?
     @Published var zoom: Double = 1.0
     @Published var showSettings = false
@@ -78,7 +87,7 @@ final class AppState: ObservableObject {
     @Published var drawMode = false
     @Published var showRegions = true
 
-    @Published var engine = OCREngine(rawValue: UserDefaults.standard.string(forKey: "engine") ?? "") ?? .cloudVision {
+    @Published var engine = OCREngine.available.first { $0.rawValue == UserDefaults.standard.string(forKey: "engine") } ?? .apple {
         didSet { UserDefaults.standard.set(engine.rawValue, forKey: "engine") }
     }
     @Published var pdfMode = PDFMode(rawValue: UserDefaults.standard.string(forKey: "pdfMode") ?? "") ?? .imageText {
@@ -116,7 +125,7 @@ final class AppState: ObservableObject {
         for u in urls {
             _ = u.startAccessingSecurityScopedResource()
             if u.pathExtension.lowercased() == "pdf" {
-                guard let doc = PDFDocument(url: u) else { error = "Не удалось открыть \(u.lastPathComponent)"; continue }
+                guard let doc = PDFDocument(url: u) else { error = String(localized: "Couldn't open \(u.lastPathComponent)"); continue }
                 for i in 0..<doc.pageCount {
                     let t = doc.page(at: i)?.thumbnail(of: CGSize(width: 300, height: 420), for: .mediaBox)
                     pages.append(PageItem(url: u, pageIndex: i, thumb: t))
@@ -126,7 +135,7 @@ final class AppState: ObservableObject {
             }
         }
         if selection == nil { selection = pages.first?.id }
-        status = "Страниц: \(pages.count)"
+        status = String(localized: "Pages: \(pages.count)")
     }
 
     /// Крупное изображение выбранной страницы для центральной панели.
@@ -143,7 +152,7 @@ final class AppState: ObservableObject {
     func remove(_ id: UUID) {
         pages.removeAll { $0.id == id }
         if selection == id { selection = pages.first?.id }
-        status = "Страниц: \(pages.count)"
+        status = String(localized: "Pages: \(pages.count)")
     }
 
     // MARK: - Распознавание
@@ -166,8 +175,8 @@ final class AppState: ObservableObject {
         if engine == .cloudVision && visionKey.trimmingCharacters(in: .whitespaces).isEmpty { showSettings = true; return }
         busy = true; error = nil
         defer { busy = false }
-        do { try await work(); status = "Готово" }
-        catch { self.error = error.localizedDescription; status = "Ошибка" }
+        do { try await work(); status = String(localized: "Done") }
+        catch { self.error = error.localizedDescription; status = String(localized: "Error") }
     }
 
     private func pageImage(_ item: PageItem) async throws -> CGImage {
@@ -192,10 +201,10 @@ final class AppState: ObservableObject {
     }
 
     private func recognize(index i: Int) async throws {
-        status = "Распознавание: страница \(i + 1) из \(pages.count)…"
+        status = String(localized: "Recognizing page \(i + 1) of \(pages.count)…")
         let item = pages[i]
         let lines = try await ocr(try await pageImage(item))
-        if lines.isEmpty { throw OCRError(message: "\(engine.title) не нашёл текст") }
+        if lines.isEmpty { throw OCRError("No text found by \(engine.title)") }
         guard let j = pages.firstIndex(where: { $0.id == item.id }) else { return }
         pages[j].lines = lines
         pages[j].regions = Self.blocks(from: lines).map { Region(rect: $0) }
@@ -278,7 +287,7 @@ final class AppState: ObservableObject {
                 let R = region.rect
                 let px = CGRect(x: R.minX * W, y: (1 - R.maxY) * H, width: R.width * W, height: R.height * H).integral
                 guard let crop = full.cropping(to: px) else { continue }
-                self.status = "Распознавание области…"
+                self.status = String(localized: "Recognizing area…")
                 let found = try await self.ocr(crop).map { l in
                     OCRLine(text: l.text, rect: CGRect(x: R.minX + l.rect.minX * R.width, y: R.minY + l.rect.minY * R.height,
                                                        width: l.rect.width * R.width, height: l.rect.height * R.height))
@@ -307,7 +316,7 @@ final class AppState: ObservableObject {
         guard panel.runModal() == .OK, let dest = panel.url else { return }
         do {
             try Exporter.savePDF(pages: pages, mode: pdfMode, family: fontFamily, size: CGFloat(fontSize), to: dest)
-            status = "Сохранено: \(dest.lastPathComponent)"
+            status = String(localized: "Saved: \(dest.lastPathComponent)")
         } catch { self.error = error.localizedDescription }
     }
 
@@ -318,7 +327,7 @@ final class AppState: ObservableObject {
         guard panel.runModal() == .OK, let dest = panel.url else { return }
         do {
             try Exporter.saveDOCX(text: allText, family: fontFamily, size: CGFloat(fontSize), to: dest)
-            status = "Сохранено: \(dest.lastPathComponent)"
+            status = String(localized: "Saved: \(dest.lastPathComponent)")
         } catch { self.error = error.localizedDescription }
     }
 }

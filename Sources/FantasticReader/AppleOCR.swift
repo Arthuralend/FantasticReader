@@ -6,7 +6,7 @@ import ImageIO
 /// Распознавание на устройстве через Apple Vision: без интернета и без ключа.
 /// Подходит для русского, украинского, английского и других языков, которые поддерживает macOS.
 enum AppleOCR {
-    static let preferredLanguages = ["ru-RU", "uk-UA", "en-US"]
+    static let preferredLanguages = ["en-US"]
 
     static func recognize(cgImage: CGImage) async throws -> (text: String, lines: [OCRLine]) {
         try await Task.detached(priority: .userInitiated) { try recognize(image: cgImage, orientation: .up) }.value
@@ -22,17 +22,17 @@ enum AppleOCR {
     // MARK: Изображение страницы (фото с учётом поворота из EXIF, или страница PDF)
     static func image(url: URL, pageIndex: Int?) throws -> (CGImage, CGImagePropertyOrientation) {
         if let idx = pageIndex {
-            guard let page = PDFDocument(url: url)?.page(at: idx) else { throw OCRError(message: "Не удалось открыть страницу PDF") }
+            guard let page = PDFDocument(url: url)?.page(at: idx) else { throw OCRError("Couldn't open the PDF page") }
             let b = page.bounds(for: .mediaBox)
             let img = page.thumbnail(of: CGSize(width: b.width * 3, height: b.height * 3), for: .mediaBox)
             guard let cg = img.cgImage(forProposedRect: nil, context: nil, hints: nil) else {
-                throw OCRError(message: "Не удалось отрисовать страницу PDF")
+                throw OCRError("Couldn't render the PDF page")
             }
             return (cg, .up)
         }
         guard let src = CGImageSourceCreateWithURL(url as CFURL, nil),
               let cg = CGImageSourceCreateImageAtIndex(src, 0, nil) else {
-            throw OCRError(message: "Не удалось открыть изображение")
+            throw OCRError("Couldn't open the image")
         }
         let props = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any]
         let raw = (props?[kCGImagePropertyOrientation] as? UInt32) ?? 1
@@ -43,8 +43,14 @@ enum AppleOCR {
         let req = VNRecognizeTextRequest()
         req.recognitionLevel = .accurate
         req.usesLanguageCorrection = true
+        if #available(macOS 13.0, *) { req.automaticallyDetectsLanguage = true }
         let supported = (try? req.supportedRecognitionLanguages()) ?? []
-        let langs = preferredLanguages.filter { supported.contains($0) }
+        // Языки системы пользователя в приоритете, затем английский
+        var langs: [String] = []
+        for pref in Locale.preferredLanguages + preferredLanguages {
+            let code = String(pref.prefix(2))
+            if let m = supported.first(where: { $0 == pref || $0.hasPrefix(code) }), !langs.contains(m) { langs.append(m) }
+        }
         if !langs.isEmpty { req.recognitionLanguages = langs }
         try VNImageRequestHandler(cgImage: image, orientation: orientation).perform([req])
         return layout(req.results ?? [])

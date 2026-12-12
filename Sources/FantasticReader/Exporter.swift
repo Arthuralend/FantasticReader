@@ -8,13 +8,13 @@ enum Exporter {
     static func savePDF(pages: [PageItem], mode: PDFMode, family: String, size: CGFloat, to dest: URL) throws {
         if mode == .text {
             let text = pages.map(\.text).filter { !$0.isEmpty }.joined(separator: "\n\n")
-            guard !text.isEmpty else { throw OCRError(message: "Нет распознанного текста") }
+            guard !text.isEmpty else { throw OCRError("No recognized text") }
             try saveTextPDF(attributed(text: text, family: family, size: size), to: dest)
             return
         }
 
         var box = CGRect(x: 0, y: 0, width: 595, height: 842)
-        guard let ctx = CGContext(dest as CFURL, mediaBox: &box, nil) else { throw OCRError(message: "Не удалось создать PDF") }
+        guard let ctx = CGContext(dest as CFURL, mediaBox: &box, nil) else { throw OCRError("Couldn't create the PDF") }
         var docs: [URL: PDFDocument] = [:]
         var count = 0
 
@@ -42,7 +42,7 @@ enum Exporter {
             count += 1
         }
         ctx.closePDF()
-        if count == 0 { throw OCRError(message: "Нет страниц для сохранения") }
+        if count == 0 { throw OCRError("No pages to save") }
     }
 
     private static func beginPage(_ ctx: CGContext, _ rect: CGRect) {
@@ -94,7 +94,7 @@ enum Exporter {
     private static func saveTextPDF(_ attr: NSAttributedString, to dest: URL) throws {
         let page = CGRect(x: 0, y: 0, width: 595, height: 842)
         var box = page
-        guard let ctx = CGContext(dest as CFURL, mediaBox: &box, nil) else { throw OCRError(message: "Не удалось создать PDF") }
+        guard let ctx = CGContext(dest as CFURL, mediaBox: &box, nil) else { throw OCRError("Couldn't create the PDF") }
         let fs = CTFramesetterCreateWithAttributedString(attr)
         let path = CGPath(rect: page.insetBy(dx: 56, dy: 56), transform: nil)
         var pos = 0

@@ -107,10 +107,10 @@ enum CloudVision {
     private static func encodeJPEG(_ img: CGImage) throws -> Data {
         let data = NSMutableData()
         guard let dest = CGImageDestinationCreateWithData(data, UTType.jpeg.identifier as CFString, 1, nil) else {
-            throw OCRError(message: "Не удалось подготовить изображение")
+            throw OCRError("Couldn't prepare the image")
         }
         CGImageDestinationAddImage(dest, img, [kCGImageDestinationLossyCompressionQuality: 0.9] as CFDictionary)
-        guard CGImageDestinationFinalize(dest) else { throw OCRError(message: "Не удалось подготовить изображение") }
+        guard CGImageDestinationFinalize(dest) else { throw OCRError("Couldn't prepare the image") }
         return data as Data
     }
 }

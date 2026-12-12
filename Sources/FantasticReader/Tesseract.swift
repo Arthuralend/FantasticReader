@@ -31,7 +31,7 @@ enum Tesseract {
         }
         let (tmp, resp) = try await URLSession.shared.download(from: url)
         guard (resp as? HTTPURLResponse)?.statusCode == 200 else {
-            throw OCRError(message: "Не удалось скачать язык \(code)")
+            throw OCRError("Couldn't download language \(code)")
         }
         let dest = dataDir.appendingPathComponent("\(code).traineddata")
         try? FileManager.default.removeItem(at: dest)
@@ -44,12 +44,12 @@ enum Tesseract {
         let (data, resp) = try await URLSession.shared.data(from: api)
         guard (resp as? HTTPURLResponse)?.statusCode == 200,
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-            throw OCRError(message: "Hugging Face недоступен. Скачайте файл вручную: huggingface.co/\(repo) и нажмите «Добавить файл…»")
+            throw OCRError("Hugging Face is unavailable. Download the file manually from huggingface.co/\(repo) and click “Add .traineddata File…”")
         }
         let files = (json["siblings"] as? [[String: Any]] ?? []).compactMap { $0["rfilename"] as? String }
             .filter { $0.hasSuffix(".traineddata") }
         guard let file = files.first(where: { $0.lowercased().contains("calfa") }) ?? files.first else {
-            throw OCRError(message: "В huggingface.co/\(repo) не найден файл .traineddata. Скачайте вручную и нажмите «Добавить файл…»")
+            throw OCRError("No .traineddata file found in huggingface.co/\(repo). Download it manually and click “Add .traineddata File…”")
         }
         let path = file.split(separator: "/").map { String($0).addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? String($0) }
             .joined(separator: "/")
@@ -61,7 +61,7 @@ enum Tesseract {
     static func importModel(from src: URL) throws -> String {
         let raw = src.deletingPathExtension().lastPathComponent
         let code = String(raw.map { $0.isLetter || $0.isNumber ? $0 : "_" })
-        guard !code.isEmpty else { throw OCRError(message: "Неверное имя файла") }
+        guard !code.isEmpty else { throw OCRError("Invalid file name") }
         let dest = dataDir.appendingPathComponent("\(code).traineddata")
         try? FileManager.default.removeItem(at: dest)
         try FileManager.default.copyItem(at: src, to: dest)
@@ -74,11 +74,11 @@ enum Tesseract {
 
     static func recognize(cgImage cg: CGImage, languages: [String]) async throws -> (text: String, lines: [OCRLine]) {
         guard let bin = binary else {
-            throw OCRError(message: "Tesseract не установлен. В Терминале: brew install tesseract")
+            throw OCRError("Tesseract is not installed. In Terminal: brew install tesseract")
         }
         let langs = languages.filter { installed().contains($0) }
         guard !langs.isEmpty else {
-            throw OCRError(message: "Не выбраны языки Tesseract: Настройки → Языки Tesseract")
+            throw OCRError("No Tesseract languages selected: Settings → Tesseract Languages")
         }
         let dir = dataDir
         return try await Task.detached(priority: .userInitiated) {
@@ -88,7 +88,7 @@ enum Tesseract {
             defer { try? FileManager.default.removeItem(at: png); try? FileManager.default.removeItem(at: tsv) }
 
             guard let dest = CGImageDestinationCreateWithURL(png as CFURL, UTType.png.identifier as CFString, 1, nil) else {
-                throw OCRError(message: "Не удалось подготовить изображение")
+                throw OCRError("Couldn't prepare the image")
             }
             CGImageDestinationAddImage(dest, cg, nil)
             CGImageDestinationFinalize(dest)
@@ -120,7 +120,7 @@ enum Tesseract {
                                      kCGImageSourceThumbnailMaxPixelSize: 10000]
         guard let src = CGImageSourceCreateWithURL(url as CFURL, nil),
               let cg = CGImageSourceCreateThumbnailAtIndex(src, 0, opts as CFDictionary) else {
-            throw OCRError(message: "Не удалось открыть изображение")
+            throw OCRError("Couldn't open the image")
         }
         return cg
     }
@@ -154,7 +154,7 @@ enum Tesseract {
     /// Дополнительные модели из других источников.
     struct ExtraModel { let code: String; let name: String; let repo: String }
     static let extraModels = [
-        ExtraModel(code: "hye_calfa", name: "Армянский — Calfa (печать XX в., старые и повреждённые шрифты)",
+        ExtraModel(code: "hye_calfa", name: String(localized: "Armenian — Calfa (20th-century print, old and damaged fonts)"),
                    repo: "calfa-ai/hye-tesseract")
     ]
 
@@ -162,37 +162,62 @@ enum Tesseract {
     static func allLanguages(installed: Set<String>) -> [Language] {
         let base = extraModels.map { Language(code: $0.code, name: $0.name) } + languages
         let known = Set(base.map(\.code))
-        let custom = installed.subtracting(known).sorted().map { Language(code: $0, name: "Свой файл: \($0)") }
+        let custom = installed.subtracting(known).sorted().map { Language(code: $0, name: String(localized: "Custom file: \($0)")) }
         return base + custom
     }
 
-    static let languages: [Language] = [
-        ("afr","Африкаанс"),("amh","Амхарский"),("ara","Арабский"),("asm","Ассамский"),("aze","Азербайджанский"),
-        ("aze_cyrl","Азербайджанский (кириллица)"),("bel","Белорусский"),("ben","Бенгальский"),("bod","Тибетский"),
-        ("bos","Боснийский"),("bre","Бретонский"),("bul","Болгарский"),("cat","Каталанский"),("ceb","Себуанский"),
-        ("ces","Чешский"),("chi_sim","Китайский упрощённый"),("chi_sim_vert","Китайский упрощённый (верт.)"),
-        ("chi_tra","Китайский традиционный"),("chi_tra_vert","Китайский традиционный (верт.)"),("chr","Чероки"),
-        ("cos","Корсиканский"),("cym","Валлийский"),("dan","Датский"),("deu","Немецкий"),("div","Мальдивский"),
-        ("dzo","Дзонг-кэ"),("ell","Греческий"),("eng","Английский"),("enm","Среднеанглийский"),("epo","Эсперанто"),
-        ("est","Эстонский"),("eus","Баскский"),("fao","Фарерский"),("fas","Персидский"),("fil","Филиппинский"),
-        ("fin","Финский"),("fra","Французский"),("frk","Немецкий фрактур"),("frm","Среднефранцузский"),
-        ("fry","Западнофризский"),("gla","Гэльский"),("gle","Ирландский"),("glg","Галисийский"),
-        ("grc","Древнегреческий"),("guj","Гуджарати"),("hat","Гаитянский"),("heb","Иврит"),("hin","Хинди"),
-        ("hrv","Хорватский"),("hun","Венгерский"),("hye","Армянский"),("iku","Инуктитут"),("ind","Индонезийский"),
-        ("isl","Исландский"),("ita","Итальянский"),("ita_old","Староитальянский"),("jav","Яванский"),
-        ("jpn","Японский"),("jpn_vert","Японский (верт.)"),("kan","Каннада"),("kat","Грузинский"),
-        ("kat_old","Старогрузинский"),("kaz","Казахский"),("khm","Кхмерский"),("kir","Киргизский"),
-        ("kmr","Курманджи"),("kor","Корейский"),("lao","Лаосский"),("lat","Латынь"),("lav","Латышский"),
-        ("lit","Литовский"),("ltz","Люксембургский"),("mal","Малаялам"),("mar","Маратхи"),("mkd","Македонский"),
-        ("mlt","Мальтийский"),("mon","Монгольский"),("mri","Маори"),("msa","Малайский"),("mya","Бирманский"),
-        ("nep","Непальский"),("nld","Нидерландский"),("nor","Норвежский"),("oci","Окситанский"),("ori","Ория"),
-        ("pan","Панджаби"),("pol","Польский"),("por","Португальский"),("pus","Пушту"),("que","Кечуа"),
-        ("ron","Румынский"),("rus","Русский"),("san","Санскрит"),("sin","Сингальский"),("slk","Словацкий"),
-        ("slv","Словенский"),("snd","Синдхи"),("spa","Испанский"),("spa_old","Староиспанский"),("sqi","Албанский"),
-        ("srp","Сербский (кириллица)"),("srp_latn","Сербский (латиница)"),("sun","Сунданский"),("swa","Суахили"),
-        ("swe","Шведский"),("syr","Сирийский"),("tam","Тамильский"),("tat","Татарский"),("tel","Телугу"),
-        ("tgk","Таджикский"),("tha","Тайский"),("tir","Тигринья"),("ton","Тонганский"),("tur","Турецкий"),
-        ("uig","Уйгурский"),("ukr","Украинский"),("urd","Урду"),("uzb","Узбекский"),("uzb_cyrl","Узбекский (кириллица)"),
-        ("vie","Вьетнамский"),("yid","Идиш"),("yor","Йоруба")
-    ].map { Language(code: $0.0, name: $0.1) }
+    /// Коды tessdata и соответствующие ISO-коды для системных названий языков.
+    private static let iso: [String: String] = [
+        "afr":"af","amh":"am","ara":"ar","asm":"as","aze":"az","bel":"be","ben":"bn","bod":"bo","bos":"bs",
+        "bre":"br","bul":"bg","cat":"ca","ceb":"ceb","ces":"cs","chr":"chr","cos":"co","cym":"cy","dan":"da",
+        "deu":"de","div":"dv","dzo":"dz","ell":"el","eng":"en","enm":"enm","epo":"eo","est":"et","eus":"eu",
+        "fao":"fo","fas":"fa","fil":"fil","fin":"fi","fra":"fr","frk":"de","frm":"frm","fry":"fy","gla":"gd",
+        "gle":"ga","glg":"gl","grc":"grc","guj":"gu","hat":"ht","heb":"he","hin":"hi","hrv":"hr","hun":"hu",
+        "hye":"hy","iku":"iu","ind":"id","isl":"is","ita":"it","jav":"jv","jpn":"ja","kan":"kn","kat":"ka",
+        "kaz":"kk","khm":"km","kir":"ky","kmr":"ku","kor":"ko","lao":"lo","lat":"la","lav":"lv","lit":"lt",
+        "ltz":"lb","mal":"ml","mar":"mr","mkd":"mk","mlt":"mt","mon":"mn","mri":"mi","msa":"ms","mya":"my",
+        "nep":"ne","nld":"nl","nor":"no","oci":"oc","ori":"or","pan":"pa","pol":"pl","por":"pt","pus":"ps",
+        "que":"qu","ron":"ro","rus":"ru","san":"sa","sin":"si","slk":"sk","slv":"sl","snd":"sd","spa":"es",
+        "sqi":"sq","srp":"sr","sun":"su","swa":"sw","swe":"sv","syr":"syr","tam":"ta","tat":"tt","tel":"te",
+        "tgk":"tg","tha":"th","tir":"ti","ton":"to","tur":"tr","uig":"ug","ukr":"uk","urd":"ur","uzb":"uz",
+        "vie":"vi","yid":"yi","yor":"yo"
+    ]
+
+    private static let codes = [
+        "afr","amh","ara","asm","aze","aze_cyrl","bel","ben","bod","bos","bre","bul","cat","ceb","ces",
+        "chi_sim","chi_sim_vert","chi_tra","chi_tra_vert","chr","cos","cym","dan","deu","div","dzo","ell","eng",
+        "enm","epo","est","eus","fao","fas","fil","fin","fra","frk","frm","fry","gla","gle","glg","grc","guj",
+        "hat","heb","hin","hrv","hun","hye","iku","ind","isl","ita","ita_old","jav","jpn","jpn_vert","kan","kat",
+        "kat_old","kaz","khm","kir","kmr","kor","lao","lat","lav","lit","ltz","mal","mar","mkd","mlt","mon","mri",
+        "msa","mya","nep","nld","nor","oci","ori","pan","pol","por","pus","que","ron","rus","san","sin","slk",
+        "slv","snd","spa","spa_old","sqi","srp","srp_latn","sun","swa","swe","syr","tam","tat","tel","tgk","tha",
+        "tir","ton","tur","uig","ukr","urd","uzb","uzb_cyrl","vie","yid","yor"
+    ]
+
+    static var languages: [Language] { codes.map { Language(code: $0, name: displayName($0)) } }
+
+    /// Название языка на языке интерфейса macOS (напр. "rus" → "Russian" / "Русский").
+    static func displayName(_ code: String) -> String {
+        let loc = Locale.current
+        var parts = code.split(separator: "_").map(String.init)
+        let base = parts.removeFirst()
+        var name: String
+        if base == "chi", let v = parts.first {
+            name = loc.localizedString(forIdentifier: v == "sim" ? "zh_Hans" : "zh_Hant") ?? code
+            parts.removeFirst()
+        } else {
+            name = loc.localizedString(forLanguageCode: iso[base] ?? base) ?? code
+        }
+        if base == "frk" { name += " (" + (loc.localizedString(forScriptCode: "Latf") ?? "Fraktur") + ")" }
+        for p in parts {
+            switch p {
+            case "vert": name += " (" + String(localized: "vertical") + ")"
+            case "old": name += " (" + String(localized: "historic") + ")"
+            case "cyrl": name += " (" + (loc.localizedString(forScriptCode: "Cyrl") ?? "Cyrillic") + ")"
+            case "latn": name += " (" + (loc.localizedString(forScriptCode: "Latn") ?? "Latin") + ")"
+            default: break
+            }
+        }
+        return name.prefix(1).capitalized(with: loc) + name.dropFirst()
+    }
 }

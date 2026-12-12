@@ -1,12 +1,13 @@
 #!/bin/bash
-# Собирает FantasticReader.dmg (запускать на Mac)
+# Собирает FantasticReaderOCR.dmg (запускать на Mac)
 set -e
 cd "$(dirname "$0")"
 ./build-app.sh
-rm -rf dmg-root FantasticReader.dmg
+APP="Fantastic Reader OCR.app"
+rm -rf dmg-root FantasticReaderOCR.dmg
 mkdir dmg-root
-cp -R FantasticReader.app dmg-root/
+cp -R "$APP" dmg-root/
 ln -s /Applications dmg-root/Applications
-hdiutil create -volname FantasticReader -srcfolder dmg-root -ov -format UDZO FantasticReader.dmg
+hdiutil create -volname "Fantastic Reader OCR" -srcfolder dmg-root -ov -format UDZO FantasticReaderOCR.dmg
 rm -rf dmg-root
-echo "Готово: $(pwd)/FantasticReader.dmg"
+echo "Готово: $(pwd)/FantasticReaderOCR.dmg"

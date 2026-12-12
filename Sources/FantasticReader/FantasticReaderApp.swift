@@ -9,7 +9,7 @@ struct FantasticReaderApp: App {
         NSApplication.shared.activate(ignoringOtherApps: true)
     }
     var body: some Scene {
-        WindowGroup("FantasticReader") {
+        WindowGroup("Fantastic Reader OCR") {
             ContentView().environmentObject(state)
         }
         .defaultSize(width: 1180, height: 760)
@@ -56,30 +56,30 @@ struct ContentView: View {
     // MARK: Верхняя панель (как в FineReader)
     private var ribbon: some View {
         HStack(spacing: 4) {
-            RibbonButton(title: "Открыть", icon: "folder") { showImporter = true }
+            RibbonButton(title: "Open", icon: "folder") { showImporter = true }
             RibbonSeparator()
             VStack(spacing: 4) {
                 Picker("", selection: $state.engine) {
-                    ForEach(OCREngine.allCases) { Text($0.title).tag($0) }
+                    ForEach(OCREngine.available) { Text(verbatim: $0.title).tag($0) }
                 }
                 .pickerStyle(.segmented).labelsHidden().frame(width: 420)
-                .help("Google Cloud Vision — облако, много языков (в т.ч. армянский). Apple Vision — на Mac: русский, украинский, английский и др. Tesseract — на Mac, языки скачиваются в Настройках.")
-                Text("Режим распознавания").font(.system(size: 11))
+                .help("Google Cloud Vision: cloud, many languages. Apple Vision: on your Mac, no internet needed.")
+                Text("OCR Engine").font(.system(size: 11))
             }
             .padding(.horizontal, 6)
             RibbonSeparator()
-            RibbonButton(title: "Распознать", icon: "text.viewfinder",
+            RibbonButton(title: "Recognize", icon: "text.viewfinder",
                          disabled: state.selection == nil || state.busy) { Task { await state.recognizeSelected() } }
-            RibbonButton(title: "Распознать все", icon: "doc.text.magnifyingglass",
+            RibbonButton(title: "Recognize All", icon: "doc.text.magnifyingglass",
                          disabled: state.pages.isEmpty || state.busy) { Task { await state.recognizeAll() } }
             RibbonSeparator()
-            RibbonButton(title: "В PDF", icon: "doc.richtext", disabled: state.pages.isEmpty) { showPDFOptions = true }
+            RibbonButton(title: "To PDF", icon: "doc.richtext", disabled: state.pages.isEmpty) { showPDFOptions = true }
                 .popover(isPresented: $showPDFOptions, arrowEdge: .bottom) { pdfOptions }
-            RibbonButton(title: "В DOCX", icon: "doc.plaintext",
+            RibbonButton(title: "To DOCX", icon: "doc.plaintext",
                          disabled: !state.pages.contains { !$0.text.isEmpty }) { state.saveDOCX() }
             Spacer()
             if state.busy { ProgressView().controlSize(.small).padding(.trailing, 8) }
-            RibbonButton(title: "Настройки", icon: "gearshape") { state.showSettings = true }
+            RibbonButton(title: "Settings", icon: "gearshape") { state.showSettings = true }
         }
         .padding(.horizontal, 10).padding(.vertical, 4)
         .background(LinearGradient(colors: [Color(nsColor: .controlBackgroundColor), Color(nsColor: .windowBackgroundColor)],
@@ -89,18 +89,18 @@ struct ContentView: View {
 
     private var pdfOptions: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Сохранить PDF").font(.headline)
+            Text("Save PDF").font(.headline)
             Picker("", selection: $state.pdfMode) {
-                ForEach(PDFMode.allCases) { Text($0.title).tag($0) }
+                ForEach(PDFMode.allCases) { Text(verbatim: $0.title).tag($0) }
             }
             .pickerStyle(.radioGroup).labelsHidden()
-            Text("Текстовый слой ложится точно на строки изображения (только из оставленных областей).")
+            Text("The text layer is placed exactly over the lines of the image (only from the areas you keep).")
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            Text("Шрифт: \(state.fontFamily.isEmpty ? "авто" : state.fontFamily), \(Int(state.fontSize)) pt — меняется в Настройках")
+            Text("Font: \(state.fontFamily.isEmpty ? String(localized: "Automatic") : state.fontFamily), \(Int(state.fontSize)) pt (change in Settings)")
                 .font(.caption).foregroundStyle(.secondary)
             HStack {
                 Spacer()
-                Button("Сохранить…") { showPDFOptions = false; state.savePDF() }.keyboardShortcut(.defaultAction)
+                Button("Save…") { showPDFOptions = false; state.savePDF() }.keyboardShortcut(.defaultAction)
             }
         }
         .padding(16).frame(width: 380)
@@ -109,7 +109,7 @@ struct ContentView: View {
     // MARK: Страницы
     private var pagesPane: some View {
         VStack(spacing: 0) {
-            PanelHeader(title: "Страницы")
+            PanelHeader(title: "Pages")
             List(selection: $state.selection) {
                 ForEach(Array(state.pages.enumerated()), id: \.element.id) { idx, p in
                     VStack(spacing: 4) {
@@ -123,11 +123,11 @@ struct ContentView: View {
                                 Image(systemName: "checkmark.circle.fill").foregroundStyle(.green).padding(3)
                             }
                         }
-                        Text("\(idx + 1) · \(p.label)").font(.caption).lineLimit(1).truncationMode(.middle)
+                        Text(verbatim: "\(idx + 1) · \(p.label)").font(.caption).lineLimit(1).truncationMode(.middle)
                     }
                     .tag(p.id)
                     .padding(.vertical, 4)
-                    .contextMenu { Button("Удалить") { state.remove(p.id) } }
+                    .contextMenu { Button("Remove Page") { state.remove(p.id) } }
                 }
             }
             .listStyle(.sidebar)
@@ -138,21 +138,21 @@ struct ContentView: View {
     private var imagePane: some View {
         VStack(spacing: 0) {
             HStack(spacing: 8) {
-                Text("Изображение").font(.system(size: 11, weight: .semibold))
+                Text("Image").font(.system(size: 11, weight: .semibold))
                 Spacer()
                 if state.selectedIndex != nil {
-                    Toggle("Области", isOn: $state.showRegions).toggleStyle(.checkbox)
-                    Toggle(isOn: $state.drawMode) { Label("Новая область", systemImage: "plus.rectangle") }
+                    Toggle("Areas", isOn: $state.showRegions).toggleStyle(.checkbox)
+                    Toggle(isOn: $state.drawMode) { Label("New Area", systemImage: "plus.rectangle") }
                         .toggleStyle(.button)
-                        .help("Нарисуйте рамку мышью на изображении")
-                    Button { state.deleteSelectedRegion() } label: { Label("Удалить", systemImage: "trash") }
+                        .help("Draw a frame on the image with the mouse")
+                    Button { state.deleteSelectedRegion() } label: { Label("Delete", systemImage: "trash") }
                         .disabled(state.selectedRegion == nil)
-                        .help("Удалить выделенную область (или правый клик по рамке → Удалить)")
+                        .help("Delete the selected area (or right-click the frame)")
                     Button { Task { await state.recognizeRegions() } } label: {
-                        Label("Распознать области", systemImage: "text.viewfinder")
+                        Label("Recognize Areas", systemImage: "text.viewfinder")
                     }
                     .disabled(!state.hasPendingRegions || state.busy)
-                    .help("Распознать новые (оранжевые) области")
+                    .help("Recognize new (orange) areas")
                 }
             }
             .font(.system(size: 11))
@@ -178,7 +178,7 @@ struct ContentView: View {
                 } else {
                     VStack(spacing: 8) {
                         Image(systemName: "square.and.arrow.down.on.square").font(.system(size: 40))
-                        Text("Перетащите сюда фото или PDF").font(.callout)
+                        Text("Drop a photo or PDF here").font(.callout)
                     }.foregroundStyle(.secondary)
                 }
             }
@@ -188,7 +188,7 @@ struct ContentView: View {
     // MARK: Текст
     private var textPane: some View {
         VStack(spacing: 0) {
-            PanelHeader(title: "Текст")
+            PanelHeader(title: "Text")
             if let i = state.selectedIndex {
                 TextEditor(text: Binding(get: { state.pages.indices.contains(i) ? state.pages[i].text : "" },
                                          set: { if state.pages.indices.contains(i) { state.pages[i].text = $0 } }))
@@ -209,7 +209,7 @@ struct ContentView: View {
                 Text(state.status).foregroundStyle(.secondary)
             }
             Spacer()
-            Text(state.engine == .apple ? "Apple Vision · на устройстве" : state.engine == .cloudVision ? "Google Cloud Vision" : "Tesseract · \(state.tessLanguages.joined(separator: "+"))").font(.caption).foregroundStyle(.secondary)
+            Text(verbatim: state.engine == .apple ? "Apple Vision · " + String(localized: "on device") : state.engine == .cloudVision ? "Google Cloud Vision" : "Tesseract · \(state.tessLanguages.joined(separator: "+"))").font(.caption).foregroundStyle(.secondary)
             Image(systemName: "minus.magnifyingglass").foregroundStyle(.secondary)
             Slider(value: $state.zoom, in: 0.5...3).frame(width: 120)
             Image(systemName: "plus.magnifyingglass").foregroundStyle(.secondary)
@@ -222,7 +222,7 @@ struct ContentView: View {
 }
 
 struct RibbonButton: View {
-    let title: String
+    let title: LocalizedStringKey
     let icon: String
     var disabled = false
     let action: () -> Void
@@ -250,7 +250,7 @@ struct RibbonSeparator: View {
 }
 
 struct PanelHeader: View {
-    let title: String
+    let title: LocalizedStringKey
     var body: some View {
         HStack { Text(title).font(.system(size: 11, weight: .semibold)); Spacer() }
             .padding(.horizontal, 8).padding(.vertical, 4)
@@ -264,37 +264,39 @@ struct SettingsView: View {
     @State private var showLangs = false
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Настройки").font(.title3.bold())
+            Text("Settings").font(.title3.bold())
             Text("Google Cloud Vision").font(.headline)
-            SecureField("Ключ Google Cloud Vision API", text: $state.visionKey).textFieldStyle(.roundedBorder)
-            TextField("Подсказки языков, напр. hy, ru (пусто — автоопределение)", text: $state.visionHints)
+            SecureField("Google Cloud Vision API key", text: $state.visionKey).textFieldStyle(.roundedBorder)
+            TextField("Language hints, e.g. en, de (empty = auto-detect)", text: $state.visionHints)
                 .textFieldStyle(.roundedBorder)
-            Text("Ключ из console.cloud.google.com: включите Cloud Vision API → Credentials → Create API key.")
+            Text("Get a key at console.cloud.google.com: enable Cloud Vision API → Credentials → Create API key. The key is stored in your Keychain.")
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            #if !APPSTORE
             Text("Tesseract").font(.headline).padding(.top, 6)
             HStack {
-                Button("Языки Tesseract…") { showLangs = true }
-                Text(state.tessLanguages.isEmpty ? "языки не выбраны" : state.tessLanguages.joined(separator: " + "))
+                Button("Tesseract Languages…") { showLangs = true }
+                Text(verbatim: state.tessLanguages.isEmpty ? String(localized: "no languages selected") : state.tessLanguages.joined(separator: " + "))
                     .font(.caption).foregroundStyle(.secondary)
             }
-            Text("Шрифт для DOCX и PDF").font(.headline).padding(.top, 6)
+            #endif
+            Text("Font for DOCX and PDF").font(.headline).padding(.top, 6)
             HStack {
                 Picker("", selection: $state.fontFamily) {
-                    Text("Авто (под алфавит текста)").tag("")
+                    Text("Automatic (matches the text’s alphabet)").tag("")
                     Divider()
                     ForEach(NSFontManager.shared.availableFontFamilies, id: \.self) { Text($0).tag($0) }
                 }
                 .labelsHidden()
                 Stepper("\(Int(state.fontSize)) pt", value: $state.fontSize, in: 8...28)
             }
-            Text("Образец: Съешь же ещё этих мягких булок · Sample · Օրինակ")
+            Text(verbatim: "Aa Bb Cc · Абв · Αβγ · Աբգ · 0123")
                 .font(.custom(state.fontFamily.isEmpty ? "Times New Roman" : state.fontFamily, size: state.fontSize))
                 .lineLimit(1)
-            Text("Если в выбранном шрифте нет букв нужного языка, Word подставит другой. «Авто» подбирает подходящий сам.")
+            Text("If the selected font lacks letters for a language, Word substitutes another font. “Automatic” picks a suitable one for you.")
                 .font(.caption).foregroundStyle(.secondary)
             HStack {
                 Spacer()
-                Button("Готово") { state.saveSettings(); state.showSettings = false }
+                Button("Done") { state.saveSettings(); state.showSettings = false }
                     .keyboardShortcut(.defaultAction)
             }.padding(.top, 8)
         }
@@ -327,21 +329,21 @@ struct TesseractLanguagesView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Языки Tesseract").font(.title3.bold())
+            Text("Tesseract Languages").font(.title3.bold())
             if let bin = Tesseract.binary {
-                Label("Tesseract найден: \(bin)", systemImage: "checkmark.circle").font(.caption).foregroundStyle(.green)
+                Label("Tesseract found: \(bin)", systemImage: "checkmark.circle").font(.caption).foregroundStyle(.green)
             } else {
-                Label("Tesseract не установлен. В Терминале: brew install tesseract", systemImage: "exclamationmark.triangle")
+                Label("Tesseract is not installed. In Terminal: brew install tesseract", systemImage: "exclamationmark.triangle")
                     .font(.caption).foregroundStyle(.orange).textSelection(.enabled)
             }
-            Picker("Модели", selection: $state.tessBest) {
-                Text("Быстрые (меньше, быстрее)").tag(false)
-                Text("Точные (больше, точнее)").tag(true)
+            Picker("Models", selection: $state.tessBest) {
+                Text("Fast (smaller, quicker)").tag(false)
+                Text("Best (larger, more accurate)").tag(true)
             }
             .pickerStyle(.segmented)
-            Text("Влияет на новые загрузки. Чтобы сменить уже скачанный язык — удалите и скачайте снова.")
+            Text("Applies to new downloads. To switch a downloaded language, delete it and download it again.")
                 .font(.caption).foregroundStyle(.secondary)
-            TextField("Поиск языка", text: $search).textFieldStyle(.roundedBorder)
+            TextField("Search languages", text: $search).textFieldStyle(.roundedBorder)
             List(filtered) { lang in
                 HStack {
                     Toggle("", isOn: selected(lang.code)).labelsHidden().toggleStyle(.checkbox)
@@ -352,27 +354,27 @@ struct TesseractLanguagesView: View {
                     if downloading.contains(lang.code) {
                         ProgressView().controlSize(.small)
                     } else if installed.contains(lang.code) {
-                        Button("Удалить") {
+                        Button("Delete") {
                             Tesseract.delete(lang.code)
                             state.tessLanguages.removeAll { $0 == lang.code }
                             installed = Tesseract.installed()
                         }
                     } else {
-                        Button("Скачать") { download(lang.code) }
+                        Button("Download") { download(lang.code) }
                     }
                 }
             }
             .frame(height: 340)
             HStack {
-                Button("Добавить файл .traineddata…") { importFile() }
-                Text("например модель Calfa, скачанная вручную").font(.caption).foregroundStyle(.secondary)
+                Button("Add .traineddata File…") { importFile() }
+                Text("e.g. a manually downloaded Calfa model").font(.caption).foregroundStyle(.secondary)
             }
             if let err { Text(err).font(.caption).foregroundStyle(.red).textSelection(.enabled) }
             HStack {
-                Text("Используются: \(state.tessLanguages.isEmpty ? "—" : state.tessLanguages.joined(separator: " + "))")
+                Text("In use: \(state.tessLanguages.isEmpty ? "—" : state.tessLanguages.joined(separator: " + "))")
                     .font(.caption).foregroundStyle(.secondary)
                 Spacer()
-                Button("Готово") { dismiss() }.keyboardShortcut(.defaultAction)
+                Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)
             }
         }
         .padding(20).frame(width: 540)
@@ -508,7 +510,7 @@ struct RegionBox: View {
                 }
                 .onEnded { _ in orig = nil; state.commitRegion(region.id) })
             .contextMenu {
-                Button("Удалить область") { state.deleteRegion(region.id) }
+                Button("Delete Area") { state.deleteRegion(region.id) }
             }
 
             if selected {
