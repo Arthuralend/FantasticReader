@@ -13,9 +13,9 @@ pairs="${LOCALES:-en-US:en ru:ru de-DE:de es-ES:es fr-FR:fr it:it pt-BR:pt-BR nl
 for pair in $pairs; do
   dir="${pair%%:*}"; lang="${pair##*:}"
   mkdir -p "$OUT/$dir"
-  "$BIN" -AppleLanguages "($lang)" -engine apple -autoRecognize YES "$SAMPLE" >/dev/null 2>&1 &
-  pid=$!
+  open -n -F -a "$APP" --args -AppleLanguages "($lang)" -engine apple -autoRecognize YES "$SAMPLE"
   sleep 15
+  pid="$(pgrep -nf "$BIN" || echo 0)"
   id="$("$WID" "$NAME" || true)"
   if [ -z "$id" ]; then
     echo "::warning::окно не найдено для $dir (процесс жив: $(kill -0 $pid 2>/dev/null && echo да || echo нет))"
@@ -25,6 +25,6 @@ for pair in $pairs; do
   raw="${RUNNER_TEMP:-/tmp}/raw-$dir.png"
   screencapture -x -o -l "$id" "$raw"
   python3 "$HERE/compose.py" "$raw" "$OUT/$dir/1_main.png"
-  kill $pid || true; wait $pid 2>/dev/null || true
+  kill $pid || true; sleep 2
   echo "ok $dir"
 done
