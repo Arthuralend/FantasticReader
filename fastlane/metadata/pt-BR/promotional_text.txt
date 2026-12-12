@@ -1,0 +1,1 @@
+Transforme digitalizações e fotos em texto limpo e editável. Reconhecimento no Mac ou com o Google Cloud Vision, áreas editáveis, exportação para DOCX ou PDF pesquisável.

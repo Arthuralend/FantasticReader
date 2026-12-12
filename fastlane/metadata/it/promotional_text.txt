@@ -1,0 +1,1 @@
+Trasforma scansioni e foto in testo pulito e modificabile. Riconoscimento sul Mac o con Google Cloud Vision, aree modificabili, esportazione in DOCX o PDF ricercabile.

@@ -1,0 +1,1 @@
+Ubah hasil pindai dan foto menjadi teks yang bersih dan dapat diedit. Kenali di Mac atau dengan Google Cloud Vision, edit area, ekspor ke DOCX atau PDF yang dapat dicari.

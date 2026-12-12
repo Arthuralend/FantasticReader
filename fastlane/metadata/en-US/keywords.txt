@@ -1,0 +1,1 @@
+ocr,scan,text recognition,pdf,docx,scanner,document,image to text,extract text,searchable

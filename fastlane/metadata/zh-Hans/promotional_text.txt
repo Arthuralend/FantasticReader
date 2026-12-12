@@ -1,0 +1,1 @@
+将扫描件和照片转换为干净、可编辑的文本。在 Mac 上或通过 Google Cloud Vision 识别,编辑识别区域,导出为 DOCX 或可搜索的 PDF。

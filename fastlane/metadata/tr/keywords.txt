@@ -1,0 +1,1 @@
+ocr,metin tanıma,tarayıcı,pdf,docx,belge,görüntüden metne,tarama,metin çıkar,aranabilir

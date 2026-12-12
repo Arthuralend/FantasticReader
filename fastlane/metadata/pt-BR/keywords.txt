@@ -1,0 +1,1 @@
+ocr,reconhecimento de texto,scanner,pdf,docx,documento,imagem para texto,digitalizar,extrair

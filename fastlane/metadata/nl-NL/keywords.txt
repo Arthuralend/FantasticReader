@@ -1,0 +1,1 @@
+ocr,tekstherkenning,scanner,pdf,docx,document,afbeelding naar tekst,scannen,tekst ophalen

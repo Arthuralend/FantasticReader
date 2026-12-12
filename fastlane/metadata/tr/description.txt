@@ -1,0 +1,10 @@
+Fantastic Reader OCR, fotoğrafları ve taranmış PDF’leri temiz, düzenlenebilir metne dönüştürür. Profesyonel OCR paketleri gibi çalışır ve macOS için yerel olarak geliştirilmiştir.
+
+• İki tanıma motoru: macOS’e yerleşik metin tanıma (gizli, çevrimdışı) ve çok sayıda dil ile yazı sistemi için Google Cloud Vision (kendi API anahtarınızla).
+• Çok sayfalı PDF’ler: her sayfa ayrı gösterilir; tek tek ya da hepsi birden tanınabilir.
+• Düzenlenebilir tanıma alanları: tanınan metin blokları yeşil çerçeveyle gösterilir. Gürültüyü temizlemek için çerçeveleri küçültün, taşıyın veya silin; ya da yenilerini çizip sayfanın yalnızca o bölümünü tanıyın.
+• Temiz metin: satır sonları ve heceleme kaldırılır; paragraflar, başlıklar ve dizeler yeniden oluşturulur.
+• DOCX (biçimli metin, görselsiz) veya PDF olarak dışa aktarın: yalnızca görüntü, görünmez aranabilir metin katmanlı görüntü ya da seçtiğiniz yazı tipinde yalnızca metin.
+• 18 dilde arayüz.
+
+Gizlilik: aygıtta tanımada belgeleriniz Mac’inizden hiç çıkmaz. Google Cloud Vision kullanıldığında görüntüler kendi anahtarınızla doğrudan Mac’inizden Google’a gönderilir. Geliştirici hiçbir veri toplamaz.

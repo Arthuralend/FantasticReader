@@ -1,0 +1,10 @@
+Thank you for reviewing Fantastic Reader OCR.
+
+How to test without any account or key:
+1. Launch the app. In the toolbar, set "OCR Engine" to "Apple Vision" (on-device recognition, no network, no key).
+2. Click "Open" (or drag in) any photo of printed text or a scanned PDF.
+3. Click "Recognize". Recognized text blocks are outlined in green; the text appears on the right.
+4. Optional: select a green frame and drag its corners to shrink it, or click "Delete" — the text updates. "New Area" lets you draw a region; orange regions are recognized with "Recognize Areas".
+5. Export with "To DOCX" or "To PDF".
+
+Google Cloud Vision is an optional second engine. It requires the user's own Google Cloud API key, entered in Settings and stored in the Keychain. Images are sent directly from the Mac to Google only when the user chooses this engine. The app has no backend, no accounts and no analytics; the developer collects no data.

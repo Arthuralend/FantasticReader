@@ -1,0 +1,1 @@
+Convierte escaneos y fotos en texto limpio y editable. Reconocimiento en tu Mac o con Google Cloud Vision, edición de áreas y exportación a DOCX o PDF con búsqueda.

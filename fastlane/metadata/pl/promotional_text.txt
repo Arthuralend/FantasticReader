@@ -1,0 +1,1 @@
+Zamieniaj skany i zdjęcia w czysty, edytowalny tekst. Rozpoznawanie na Macu lub w Google Cloud Vision, edycja obszarów, eksport do DOCX lub przeszukiwalnego PDF.

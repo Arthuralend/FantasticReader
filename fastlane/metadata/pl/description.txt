@@ -1,0 +1,10 @@
+Fantastic Reader OCR zamienia zdjęcia i zeskanowane pliki PDF w czysty, edytowalny tekst. Działa jak profesjonalne pakiety OCR i został stworzony natywnie dla macOS.
+
+• Dwa silniki rozpoznawania: wbudowane w macOS rozpoznawanie tekstu (prywatne, offline) oraz Google Cloud Vision dla wielu języków i alfabetów (z Twoim własnym kluczem API).
+• Wielostronicowe pliki PDF: każda strona jest wyświetlana osobno i można ją rozpoznać pojedynczo lub wszystkie naraz.
+• Edytowalne obszary rozpoznawania: rozpoznane bloki tekstu są obramowane na zielono. Zmniejszaj, przesuwaj lub usuwaj ramki, aby pozbyć się zakłóceń, albo rysuj nowe i rozpoznawaj tylko ten fragment strony.
+• Czysty tekst: łamania wierszy i dzielenie wyrazów są usuwane, a akapity, nagłówki i wiersze odtwarzane.
+• Eksport do DOCX (sformatowany tekst bez obrazów) lub PDF: tylko obraz, obraz z niewidoczną, przeszukiwalną warstwą tekstu albo sam tekst wybraną czcionką.
+• Interfejs w 18 językach.
+
+Prywatność: przy rozpoznawaniu na urządzeniu dokumenty nigdy nie opuszczają Twojego Maca. W Google Cloud Vision obrazy są wysyłane bezpośrednio z Twojego Maca do Google z Twoim własnym kluczem. Twórca nie zbiera żadnych danych.

@@ -1,0 +1,1 @@
+ocr,texterkennung,scanner,pdf,docx,dokument,bild zu text,scan,text extrahieren,durchsuchbar

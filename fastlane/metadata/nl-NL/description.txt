@@ -1,0 +1,10 @@
+Fantastic Reader OCR maakt van foto’s en gescande pdf’s schone, bewerkbare tekst. De app werkt zoals professionele OCR-pakketten en is native gebouwd voor macOS.
+
+• Twee herkenningsengines: de tekstherkenning die in macOS is ingebouwd (privé, offline) en Google Cloud Vision voor veel talen en schriften (met je eigen API-sleutel).
+• Pdf’s met meerdere pagina’s: elke pagina wordt apart getoond en kan los of allemaal tegelijk worden herkend.
+• Bewerkbare herkenningsgebieden: herkende tekstblokken krijgen een groen kader. Verklein, verplaats of verwijder kaders om ruis weg te halen, of teken nieuwe en herken alleen dat deel van de pagina.
+• Schone tekst: regeleinden en woordafbrekingen worden verwijderd; alinea’s, koppen en versregels worden hersteld.
+• Exporteer naar DOCX (opgemaakte tekst, zonder afbeeldingen) of pdf: alleen afbeelding, afbeelding met onzichtbare doorzoekbare tekstlaag of alleen tekst in een lettertype naar keuze.
+• Interface in 18 talen.
+
+Privacy: bij herkenning op het apparaat verlaten je documenten je Mac nooit. Met Google Cloud Vision worden afbeeldingen rechtstreeks vanaf je Mac met je eigen sleutel naar Google gestuurd. De ontwikkelaar verzamelt geen gegevens.

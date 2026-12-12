@@ -16,6 +16,12 @@ jobs:
         run: |
           ls "Fantastic Reader OCR.app/Contents/Resources" | grep lproj
           test -f "Fantastic Reader OCR.app/Contents/Resources/ru.lproj/Localizable.strings"
+      - name: Verify App Store configuration (sandbox, no Tesseract)
+        run: |
+          xcodebuild -project FantasticReaderOCR.xcodeproj -scheme FantasticReaderOCR -configuration AppStore \
+            -derivedDataPath build-as CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= -quiet build
+          codesign -d --entitlements - --xml "build-as/Build/Products/AppStore/Fantastic Reader OCR.app" | tee ent.xml
+          grep -q "com.apple.security.app-sandbox" ent.xml
       - uses: actions/upload-artifact@v4
         with:
           name: FantasticReaderOCR-dmg

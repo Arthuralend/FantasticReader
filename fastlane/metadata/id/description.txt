@@ -1,0 +1,10 @@
+Fantastic Reader OCR mengubah foto dan PDF hasil pindai menjadi teks yang bersih dan dapat diedit. Aplikasi ini bekerja seperti paket OCR profesional dan dibuat secara native untuk macOS.
+
+• Dua mesin pengenalan: pengenalan teks bawaan macOS (privat, bekerja offline) dan Google Cloud Vision untuk banyak bahasa dan aksara (dengan kunci API Anda sendiri).
+• PDF multihalaman: setiap halaman ditampilkan terpisah dan dapat dikenali satu per satu atau sekaligus.
+• Area pengenalan yang dapat diedit: blok teks yang dikenali diberi bingkai hijau. Perkecil, pindahkan, atau hapus bingkai untuk membuang gangguan, atau gambar bingkai baru dan kenali hanya bagian halaman itu.
+• Teks bersih: jeda baris dan pemenggalan kata dihapus; paragraf, judul, dan bait dipulihkan.
+• Ekspor ke DOCX (teks berformat, tanpa gambar) atau PDF: hanya gambar, gambar dengan lapisan teks tak terlihat yang dapat dicari, atau hanya teks dengan font pilihan Anda.
+• Antarmuka dalam 18 bahasa.
+
+Privasi: dengan pengenalan di perangkat, dokumen Anda tidak pernah meninggalkan Mac. Dengan Google Cloud Vision, gambar dikirim langsung dari Mac Anda ke Google menggunakan kunci Anda sendiri. Pengembang tidak mengumpulkan data apa pun.

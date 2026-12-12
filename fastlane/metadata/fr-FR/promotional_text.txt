@@ -1,0 +1,1 @@
+Transformez scans et photos en texte propre et modifiable. Reconnaissance sur votre Mac ou avec Google Cloud Vision, zones modifiables, export DOCX ou PDF interrogeable.

@@ -1,0 +1,1 @@
+Taramaları ve fotoğrafları temiz, düzenlenebilir metne dönüştürün. Mac’te ya da Google Cloud Vision ile tanıma, alan düzenleme, DOCX veya aranabilir PDF çıktısı.

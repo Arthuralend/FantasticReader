@@ -1,20 +1,28 @@
-# FantasticReader
+# Fantastic Reader OCR
 
 Приложение для macOS 13+: распознаёт текст с фото и PDF (Google Cloud Vision, Apple Vision или Tesseract),
 позволяет править области распознавания как в FineReader и сохраняет результат в PDF (как фото документа) или DOCX (только текст).
 
 ## Установка
-Нужны Xcode или Command Line Tools (`xcode-select --install`).
+Готовый DMG: https://github.com/Arthuralend/FantasticReader/releases/download/v1.0/FantasticReaderOCR.dmg
+Откройте его и перетащите приложение в «Программы». Приложение не подписано Apple, поэтому
+при первом запуске нажмите правой кнопкой → «Открыть».
 
+Собрать самому нужны Xcode и XcodeGen (`brew install xcodegen`):
 ```bash
-git clone https://github.com/Arthuralend/fantasticreader.git
-cd fantasticreader
+git clone https://github.com/Arthuralend/FantasticReader.git
+cd FantasticReader
 ./build-app.sh
-cp -R FantasticReader.app /Applications/
 ```
+Для работы в Xcode: `xcodegen generate` и откройте `FantasticReaderOCR.xcodeproj`.
 
-Если macOS блокирует запуск: правый клик по приложению → «Открыть».
-Быстрый запуск без установки: `swift run`.
+## Языки интерфейса
+Английский (основной) и ещё 17: русский, немецкий, испанский, французский, итальянский, португальский (Бразилия),
+нидерландский, польский, украинский, турецкий, арабский, хинди, японский, корейский,
+китайский (упрощённый и традиционный), индонезийский. Язык выбирается по системе.
+
+## App Store
+См. [APPSTORE.md](APPSTORE.md).
 
 ## Режимы распознавания
 - **Google Cloud Vision** — облако, много языков (в т.ч. армянский). Нужен ключ: console.cloud.google.com →
@@ -27,8 +35,3 @@ cp -R FantasticReader.app /Applications/
 После распознавания текст на изображении обведён зелёными рамками. Рамку можно выделить, перетащить,
 уменьшить за углы или удалить (правый клик) — текст сразу пересобирается без «мусора».
 «Новая область» — нарисовать рамку; новые области (оранжевые) распознаются кнопкой «Распознать области».
-
-## Готовый DMG
-Скачайте `FantasticReader.dmg` на странице Releases, откройте и перетащите приложение в «Программы».
-Приложение не подписано Apple: при первом запуске правый клик → «Открыть».
-Собрать DMG самостоятельно: `./make-dmg.sh`.

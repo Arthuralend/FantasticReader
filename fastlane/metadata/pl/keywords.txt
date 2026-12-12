@@ -1,0 +1,1 @@
+ocr,rozpoznawanie tekstu,skaner,pdf,docx,dokument,obraz na tekst,skanowanie,wyodrębnij tekst

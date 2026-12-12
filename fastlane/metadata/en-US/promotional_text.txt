@@ -1,0 +1,1 @@
+Turn scans and photos into clean, editable text. Recognize on your Mac or with Google Cloud Vision, fix areas like in pro OCR suites, export to DOCX or searchable PDF.

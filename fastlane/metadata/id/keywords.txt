@@ -1,0 +1,1 @@
+ocr,pengenalan teks,pemindai,pdf,docx,dokumen,gambar ke teks,pindai,ekstrak teks,dapat dicari
