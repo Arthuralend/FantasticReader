@@ -57,7 +57,14 @@ struct ContentView: View {
                 .map { URL(fileURLWithPath: $0) }
             if !files.isEmpty {
                 state.add(urls: files)
-                if UserDefaults.standard.bool(forKey: "autoRecognize") { Task { await state.recognizeAll() } }
+                if UserDefaults.standard.bool(forKey: "autoRecognize") {
+                    Task {
+                        await state.recognizeAll()
+                        #if !APPSTORE
+                        if let path = UserDefaults.standard.string(forKey: "screenshotPath") { await Screenshot.save(to: path) }
+                        #endif
+                    }
+                }
             } else if state.engine == .cloudVision && state.visionKey.isEmpty {
                 state.showSettings = true
             }
@@ -543,3 +550,25 @@ struct RegionBox: View {
         .frame(width: size.width, height: size.height)
     }
 }
+
+#if !APPSTORE
+/// Снимок собственного окна для страницы App Store (запуск с -screenshotPath; разрешения не нужны).
+@MainActor
+enum Screenshot {
+    static func save(to path: String) async {
+        guard let window = NSApp.windows.first(where: { $0.isVisible && $0.contentView != nil }) else { exit(2) }
+        window.setFrame(NSRect(x: 0, y: 0, width: 1280, height: 800), display: true)
+        window.center()
+        try? await Task.sleep(nanoseconds: 2_000_000_000)
+        guard let view = window.contentView?.superview ?? window.contentView else { exit(2) }
+        let b = view.bounds
+        guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(b.width) * 2, pixelsHigh: Int(b.height) * 2,
+                                         bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                                         colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) else { exit(2) }
+        rep.size = b.size
+        view.cacheDisplay(in: b, to: rep)
+        try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
+        NSApp.terminate(nil)
+    }
+}
+#endif
