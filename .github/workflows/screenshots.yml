@@ -2,6 +2,10 @@
 name: Screenshots
 on:
   workflow_dispatch:
+    inputs:
+      locales:
+        description: 'Только эти языки, напр. "en-US:en ru:ru" (пусто — все)'
+        required: false
   push:
     branches: [main]
     paths: ['tools/screenshots/**', '.github/workflows/screenshots.yml']
@@ -16,10 +20,14 @@ jobs:
       - run: ./build-app.sh
       - run: python3 -m pip install --quiet --break-system-packages pillow || python3 -m pip install --quiet pillow
       - run: tools/screenshots/take.sh "Fantastic Reader OCR.app" fastlane/screenshots
+        env:
+          LOCALES: ${{ inputs.locales }}
       - uses: actions/upload-artifact@v4
         with:
           name: screenshots
-          path: fastlane/screenshots
+          path: |
+            fastlane/screenshots
+            ${{ runner.temp }}/debug-*.png
       - name: Commit screenshots
         run: |
           git config user.name "github-actions[bot]"

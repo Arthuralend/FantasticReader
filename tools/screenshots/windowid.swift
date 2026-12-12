@@ -11,4 +11,7 @@ let best = list.filter { ($0[kCGWindowOwnerName as String] as? String) == owner 
         }
         return area(a) < area(b)
     }
-if let id = best?[kCGWindowNumber as String] as? Int { print(id) } else { exit(1) }
+if let id = best?[kCGWindowNumber as String] as? Int { print(id) } else {
+    for w in list { FileHandle.standardError.write("\(w[kCGWindowOwnerName as String] ?? "?") layer=\(w[kCGWindowLayer as String] ?? "?") \(w[kCGWindowBounds as String] ?? "")\n".data(using: .utf8)!) }
+    exit(1)
+}
