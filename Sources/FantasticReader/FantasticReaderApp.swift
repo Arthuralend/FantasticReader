@@ -53,8 +53,9 @@ struct ContentView: View {
         .onAppear {
             // Файлы, переданные при запуске (open -a … файл или из командной строки).
             if UserDefaults.standard.string(forKey: "screenshotPath") != nil { NSLog("FR: onAppear args=%@", CommandLine.arguments.description) }
-            let files = CommandLine.arguments.dropFirst()
-                .filter { $0.hasPrefix("/") && FileManager.default.fileExists(atPath: $0) }
+            // Файл для открытия при запуске: -openFile /путь (используется для скриншотов App Store).
+            let files = [UserDefaults.standard.string(forKey: "openFile")].compactMap { $0 }
+                .filter { FileManager.default.fileExists(atPath: $0) }
                 .map { URL(fileURLWithPath: $0) }
             if !files.isEmpty {
                 state.add(urls: files)

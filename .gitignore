@@ -8,3 +8,4 @@ dmg-root/
 build/
 *.xcodeproj/
 Resources/Info.plist
+fastlane/log-*.txt
