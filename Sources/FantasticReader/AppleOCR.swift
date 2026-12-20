@@ -167,7 +167,7 @@ enum AppleOCR {
     }
 
     private static func characterFragments(page: PDFPage, text: String) -> [(text: String, rect: CGRect)] {
-        let ns = text as NSString
+        // page.string содержит добавленные переводы строк, поэтому символы берём по индексам самой страницы
         var out: [(text: String, rect: CGRect)] = []
         var cur: (text: String, rect: CGRect)?
         var pendingSpace = false
@@ -175,14 +175,11 @@ enum AppleOCR {
             if let c = cur { let t = c.text.trimmingCharacters(in: .whitespaces); if !t.isEmpty { out.append((t, c.rect)) } }
             cur = nil; pendingSpace = false
         }
-        var i = 0
-        while i < ns.length {
-            let range = ns.rangeOfComposedCharacterSequence(at: i)
-            let ch = ns.substring(with: range)
-            i = range.location + range.length
+        for i in 0..<page.numberOfCharacters {
+            guard let ch = page.selection(for: NSRange(location: i, length: 1))?.string, !ch.isEmpty else { continue }
             if ch.rangeOfCharacter(from: .newlines) != nil { close(); continue }
             if ch.trimmingCharacters(in: .whitespaces).isEmpty { pendingSpace = true; continue }
-            let r = page.characterBounds(at: range.location)
+            let r = page.characterBounds(at: i)
             guard r.width > 0, r.height > 0 else { continue }
             if let c = cur {
                 let h = max(r.height, c.rect.height)
