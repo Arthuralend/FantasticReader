@@ -106,6 +106,10 @@ final class AppState: ObservableObject {
     @Published var tessBest = UserDefaults.standard.bool(forKey: "tessBest") {
         didSet { UserDefaults.standard.set(tessBest, forKey: "tessBest") }
     }
+    /// Для PDF с текстовым слоем брать готовый текст вместо распознавания.
+    @Published var usePDFText = UserDefaults.standard.object(forKey: "usePDFText") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(usePDFText, forKey: "usePDFText") }
+    }
     @Published var visionKey = Keychain.load(account: Keychain.visionAccount) ?? ""
     /// Подсказки языков для Google Cloud Vision, напр. "hy, ru". Пусто — автоопределение.
     @Published var visionHints = UserDefaults.standard.string(forKey: "visionHints") ?? "" {
@@ -203,7 +207,12 @@ final class AppState: ObservableObject {
     private func recognize(index i: Int) async throws {
         status = String(localized: "Recognizing page \(i + 1) of \(pages.count)…")
         let item = pages[i]
-        let lines = try await ocr(try await pageImage(item))
+        var lines: [OCRLine] = []
+        if usePDFText, let idx = item.pageIndex, let embedded = AppleOCR.pdfTextLines(url: item.url, pageIndex: idx) {
+            lines = embedded
+        } else {
+            lines = try await ocr(try await pageImage(item))
+        }
         if lines.isEmpty { throw OCRError("No text found by \(engine.title)") }
         guard let j = pages.firstIndex(where: { $0.id == item.id }) else { return }
         pages[j].lines = lines
@@ -316,6 +325,17 @@ final class AppState: ObservableObject {
         guard panel.runModal() == .OK, let dest = panel.url else { return }
         do {
             try Exporter.savePDF(pages: pages, mode: pdfMode, family: fontFamily, size: CGFloat(fontSize), to: dest)
+            status = String(localized: "Saved: \(dest.lastPathComponent)")
+        } catch { self.error = error.localizedDescription }
+    }
+
+    func saveMarkdown() {
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [UTType(filenameExtension: "md") ?? .plainText]
+        panel.nameFieldStringValue = baseName + ".md"
+        guard panel.runModal() == .OK, let dest = panel.url else { return }
+        do {
+            try Exporter.saveMarkdown(pages: pages.map(\.text), to: dest)
             status = String(localized: "Saved: \(dest.lastPathComponent)")
         } catch { self.error = error.localizedDescription }
     }

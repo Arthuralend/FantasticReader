@@ -12,6 +12,11 @@ jobs:
       - uses: actions/checkout@v4
       - run: brew install xcodegen
       - run: ./make-dmg.sh
+      - name: Unit tests (layout, tables, Markdown)
+        run: |
+          xcodebuild test -project FantasticReaderOCR.xcodeproj -scheme FantasticReaderOCR -destination 'platform=macOS' \
+            -derivedDataPath build-test CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= 2>&1 | \
+            grep -E "error:|Test Case|Executed|TEST (SUCCEEDED|FAILED)" ; exit ${PIPESTATUS[0]}
       - name: Check localizations
         run: |
           ls "Fantastic Reader OCR.app/Contents/Resources" | grep lproj

@@ -98,6 +98,8 @@ struct ContentView: View {
                 .popover(isPresented: $showPDFOptions, arrowEdge: .bottom) { pdfOptions }
             RibbonButton(title: "To DOCX", icon: "doc.plaintext",
                          disabled: !state.pages.contains { !$0.text.isEmpty }) { state.saveDOCX() }
+            RibbonButton(title: "To Markdown", icon: "number",
+                         disabled: !state.pages.contains { !$0.text.isEmpty }) { state.saveMarkdown() }
             Spacer()
             if state.busy { ProgressView().controlSize(.small).padding(.trailing, 8) }
             RibbonButton(title: "Settings", icon: "gearshape") { state.showSettings = true }
@@ -300,6 +302,9 @@ struct SettingsView: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
             #endif
+            Text("PDF files").font(.headline).padding(.top, 6)
+            Toggle("Use the PDF’s own text when it has one (no OCR needed)", isOn: $state.usePDFText)
+                .toggleStyle(.checkbox)
             Text("Font for DOCX and PDF").font(.headline).padding(.top, 6)
             HStack {
                 Picker("", selection: $state.fontFamily) {

@@ -72,21 +72,26 @@ enum AppleOCR {
         })
     }
 
-    /// Общая сборка строк в абзацы (используется и для Apple Vision, и для Tesseract).
+    /// Общая сборка строк в абзацы (Apple Vision, Tesseract, Google Cloud Vision, текстовый слой PDF).
+    /// Возвращает текст с разметкой Markdown ("# " заголовок, "> " стих, "| … |" таблица)
+    /// и исходные фрагменты с координатами.
     static func layout(lines raw: [Line]) -> (text: String, lines: [OCRLine]) {
         let items = raw.sorted { $0.midY > $1.midY }
+        let boxes = items.map { OCRLine(text: $0.text, rect: CGRect(x: $0.minX, y: $0.midY - $0.h / 2, width: $0.maxX - $0.minX, height: $0.h)) }
 
-        // Фрагменты на одной высоте — одна строка
-        var lines: [Line] = []
+        // Фрагменты на одной высоте — одна строка (фрагменты сохраняем: по ним ищутся таблицы)
+        var rows: [[Line]] = []
         for it in items {
-            if var last = lines.last, abs(last.midY - it.midY) < min(last.h, it.h) * 0.5 {
-                last.text = last.minX <= it.minX ? last.text + " " + it.text : it.text + " " + last.text
-                last.minX = min(last.minX, it.minX); last.maxX = max(last.maxX, it.maxX)
-                lines[lines.count - 1] = last
-            } else { lines.append(it) }
+            if let ref = rows.last?.first, abs(ref.midY - it.midY) < min(ref.h, it.h) * 0.5 {
+                rows[rows.count - 1].append(it)
+            } else { rows.append([it]) }
+        }
+        rows = rows.map { $0.sorted { $0.minX < $1.minX } }
+        let lines = rows.map { r -> Line in
+            Line(text: r.map(\.text).joined(separator: " "), minX: r.map(\.minX).min()!,
+                 maxX: r.map(\.maxX).max()!, midY: r[0].midY, h: r[0].h)
         }
         guard !lines.isEmpty else { return ("", []) }
-        let boxes = lines.map { OCRLine(text: $0.text, rect: CGRect(x: $0.minX, y: $0.midY - $0.h / 2, width: $0.maxX - $0.minX, height: $0.h)) }
 
         let left = median(lines.map(\.minX))
         let right = lines.map(\.maxX).sorted()[Int(Double(lines.count - 1) * 0.9)]
@@ -99,7 +104,13 @@ enum AppleOCR {
         var prevVerse = false
         func flush() { if !cur.isEmpty { out.append(cur); cur = "" } }
 
-        for l in lines {
+        let tables = TableDetector.detect(rows: rows, lineH: lineH)
+        var skipUntil = 0
+        for (idx, l) in lines.enumerated() {
+            if idx < skipUntil { continue }
+            if let t = tables[idx] {
+                flush(); out.append(t.markdown); prev = nil; prevVerse = false; skipUntil = t.end; continue
+            }
             let indent = l.minX - left
             let width = l.maxX - l.minX
             let centered = abs((l.minX + l.maxX) / 2 - blockCenter) < 0.04 && width < (right - left) * 0.6 && indent > 0.05
@@ -120,7 +131,8 @@ enum AppleOCR {
                 if prevVerse { newPara = true }
             }
             if indent > 0.015 { newPara = true }                      // красная строка
-            if let f = l.text.first, "-—–".contains(f) { newPara = true } // реплика диалога
+            if let f = l.text.first, "-—–•▪◦●■*·".contains(f) { newPara = true } // реплика диалога, пункт списка
+            if l.text.range(of: #"^(\d{1,3}[.)]|[a-zа-я]\))\s"#, options: .regularExpression) != nil { newPara = true } // 1. / 2) / а)
 
             if newPara { flush(); cur = l.text }
             else if cur.hasSuffix("-"), cur.dropLast().last?.isLetter == true {
@@ -130,5 +142,22 @@ enum AppleOCR {
         }
         flush()
         return (out.joined(separator: "\n\n"), boxes)
+    }
+
+    /// Текстовый слой PDF (если документ не отсканирован) — строки с координатами без распознавания,
+    /// как в markitdown: сначала извлечь готовый текст, OCR — только для сканов.
+    static func pdfTextLines(url: URL, pageIndex: Int) -> [OCRLine]? {
+        guard let page = PDFDocument(url: url)?.page(at: pageIndex), page.rotation % 360 == 0,
+              let text = page.string, text.filter({ $0.isLetter }).count >= 20 else { return nil }
+        let box = page.bounds(for: .mediaBox)
+        guard box.width > 0, box.height > 0, let sel = page.selection(for: box) else { return nil }
+        let lines = sel.selectionsByLine().compactMap { s -> Line? in
+            guard let t = s.string?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty else { return nil }
+            let b = s.bounds(for: page)
+            return Line(text: t, minX: (b.minX - box.minX) / box.width, maxX: (b.maxX - box.minX) / box.width,
+                        midY: (b.midY - box.minY) / box.height, h: b.height / box.height)
+        }
+        let result = layout(lines: lines).lines
+        return result.isEmpty ? nil : result
     }
 }

@@ -50,9 +50,24 @@ targets:
         CODE_SIGN_STYLE: Automatic
         DEAD_CODE_STRIPPING: YES
       configs:
+        Debug:
+          ENABLE_HARDENED_RUNTIME: NO   # чтобы тесты могли загрузиться в приложение
         AppStore:
           CODE_SIGN_ENTITLEMENTS: Resources/AppStore.entitlements
           SWIFT_ACTIVE_COMPILATION_CONDITIONS: APPSTORE
+  FantasticReaderTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: Tests/FantasticReaderTests
+    dependencies:
+      - target: FantasticReaderOCR
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.arthuralend.fantasticreaderocr.tests
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Fantastic Reader OCR.app/Contents/MacOS/Fantastic Reader OCR"
+        BUNDLE_LOADER: "$(TEST_HOST)"
 schemes:
   FantasticReaderOCR:
     build:
@@ -60,5 +75,9 @@ schemes:
         FantasticReaderOCR: all
     run:
       config: Debug
+    test:
+      config: Debug
+      targets:
+        - FantasticReaderTests
     archive:
       config: AppStore

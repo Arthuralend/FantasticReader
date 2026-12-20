@@ -111,12 +111,18 @@ enum Exporter {
     }
 
     private static func stripMarkup(_ text: String) -> String {
-        text.components(separatedBy: .newlines).map { line -> String in
+        MarkdownText.plainTables(text).components(separatedBy: .newlines).map { line -> String in
             let t = line.trimmingCharacters(in: .whitespaces)
             if t.hasPrefix("#") { return t.drop { $0 == "#" }.trimmingCharacters(in: .whitespaces) }
             if t.hasPrefix(">") { return String(t.dropFirst()).trimmingCharacters(in: .whitespaces) }
             return t
         }.joined(separator: "\n")
+    }
+
+    // MARK: - Markdown
+
+    static func saveMarkdown(pages: [String], to dest: URL) throws {
+        try MarkdownText.document(pages: pages).write(to: dest, atomically: true, encoding: .utf8)
     }
 
     // MARK: - DOCX
@@ -153,14 +159,24 @@ enum Exporter {
         poem.headIndent = 220
         poem.paragraphSpacing = 0
 
+        let cell = NSMutableParagraphStyle()
+        cell.alignment = .left
+        cell.defaultTabInterval = 110
+        cell.tabStops = []
+        cell.paragraphSpacing = 2
+
         let out = NSMutableAttributedString()
         var prevWasVerse = false
         for raw in text.components(separatedBy: .newlines) {
             let line = raw.trimmingCharacters(in: .whitespaces)
-            if line.isEmpty { continue }
+            if line.isEmpty || MarkdownText.isTableSeparator(line) { continue }
             var str = line
             var attrs: [NSAttributedString.Key: Any]
-            if line.hasPrefix("#") {
+            if MarkdownText.isTableRow(line) {
+                str = MarkdownText.cells(line).joined(separator: "\t")
+                attrs = [.font: base, .paragraphStyle: cell]
+                prevWasVerse = false
+            } else if line.hasPrefix("#") {
                 str = line.drop { $0 == "#" }.trimmingCharacters(in: .whitespaces)
                 attrs = [.font: heading, .paragraphStyle: head]
                 prevWasVerse = false

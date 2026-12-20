@@ -102,6 +102,32 @@ T["zh-Hans"] = ["添加 .traineddata 文件…","适用于新的下载。要更�
 T["zh-Hant"] = ["加入 .traineddata 檔案…","適用於新的下載。若要更換已下載的語言,請將其刪除後重新下載。","區域","亞美尼亞文 — Calfa(20 世紀印刷品、舊字體與受損字體)","自動","自動(符合文字的字母系統)","精確(較大、較準確)","無法製作 PDF","無法下載語言 %@","無法打開 %@","無法打開 PDF 頁面","無法打開影像","無法準備影像","無法顯示 PDF 頁面","自訂檔案:%@","刪除","刪除區域","刪除所選區域(或在邊框上按一下右鍵)","完成","下載","使用滑鼠在影像上繪製邊框","將照片或 PDF 拖放到這裡","錯誤","快速(較小、較快)","DOCX 和 PDF 的字體","字體:%@,%lld pt(可在設定中更改)","在 console.cloud.google.com 取得密鑰:啟用 Cloud Vision API → Credentials → Create API key。密鑰會儲存在鑰匙圈中。","Google Cloud Vision API 密鑰","Google Cloud Vision:雲端,支援多種語言。Apple Vision:在你的 Mac 上執行,不需網路。","無法連線至 Hugging Face。請從 huggingface.co/%@ 手動下載檔案,然後按一下「加入 .traineddata 檔案…」","若所選字體缺少某語言的字母,Word 會改用其他字體。「自動」會為你挑選合適的字體。","影像","影像 + 文字層(可搜尋、可拷貝)","僅影像(與掃描相同)","使用中:%@","無效的檔案名稱","語言提示,例如 zh, en(留空 = 自動偵測)","模型","新增區域","在 huggingface.co/%@ 中找不到 .traineddata 檔案。請手動下載,然後按一下「加入 .traineddata 檔案…」","未選擇 Tesseract 語言:設定 → Tesseract 語言","沒有可儲存的頁面","沒有辨識出的文字","%@ 未找到文字","OCR 引擎","打開","打開照片或 PDF","頁面","頁數:%lld","辨識","全部辨識","辨識區域","辨識新的(橘色)區域","正在辨識區域…","正在辨識第 %lld 頁,共 %lld 頁…","移除頁面","儲存 PDF","已儲存:%@","儲存…","搜尋語言","設定","Tesseract 語言","Tesseract 語言…","已找到 Tesseract:%@","尚未安裝 Tesseract。在「終端機」中執行:brew install tesseract","文字","僅文字,使用所選字體","文字層會精確疊放在影像的文字行上(僅限保留的區域)。","輸出為 DOCX","輸出為 PDF","%@ · 第 %lld 頁","例如手動下載的 Calfa 模型","古體","未選擇語言","裝置端","直排"]
 T["id"] = ["Tambahkan File .traineddata…","Berlaku untuk unduhan baru. Untuk mengganti bahasa yang sudah diunduh, hapus lalu unduh lagi.","Area","Armenia — Calfa (cetakan abad ke-20, font lama dan rusak)","Otomatis","Otomatis (sesuai abjad teks)","Akurat (lebih besar, lebih tepat)","Tidak dapat membuat PDF","Tidak dapat mengunduh bahasa %@","Tidak dapat membuka %@","Tidak dapat membuka halaman PDF","Tidak dapat membuka gambar","Tidak dapat menyiapkan gambar","Tidak dapat merender halaman PDF","File khusus: %@","Hapus","Hapus Area","Hapus area yang dipilih (atau klik kanan bingkai)","Selesai","Unduh","Gambar bingkai pada gambar dengan mouse","Letakkan foto atau PDF di sini","Kesalahan","Cepat (lebih kecil, lebih cepat)","Font untuk DOCX dan PDF","Font: %@, %lld pt (ubah di Pengaturan)","Dapatkan kunci di console.cloud.google.com: aktifkan Cloud Vision API → Credentials → Create API key. Kunci disimpan di Rantai Kunci.","Kunci API Google Cloud Vision","Google Cloud Vision: di cloud, banyak bahasa. Apple Vision: di Mac Anda, tanpa internet.","Hugging Face tidak tersedia. Unduh file secara manual dari huggingface.co/%@ lalu klik “Tambahkan File .traineddata…”","Jika font yang dipilih tidak memiliki huruf suatu bahasa, Word akan memakai font lain. “Otomatis” memilih font yang cocok untuk Anda.","Gambar","Gambar + lapisan teks (dapat dicari dan disalin)","Hanya gambar (seperti hasil pindai)","Digunakan: %@","Nama file tidak valid","Petunjuk bahasa, mis. id, en (kosong = deteksi otomatis)","Model","Area Baru","Tidak ditemukan file .traineddata di huggingface.co/%@. Unduh secara manual lalu klik “Tambahkan File .traineddata…”","Belum ada bahasa Tesseract yang dipilih: Pengaturan → Bahasa Tesseract","Tidak ada halaman untuk disimpan","Tidak ada teks yang dikenali","%@ tidak menemukan teks","Mesin OCR","Buka","Buka foto atau PDF","Halaman","Halaman: %lld","Kenali","Kenali Semua","Kenali Area","Kenali area baru (oranye)","Mengenali area…","Mengenali halaman %lld dari %lld…","Hapus Halaman","Simpan PDF","Disimpan: %@","Simpan…","Cari bahasa","Pengaturan","Bahasa Tesseract","Bahasa Tesseract…","Tesseract ditemukan: %@","Tesseract belum diinstal. Di Terminal: brew install tesseract","Teks","Hanya teks, dengan font yang dipilih","Lapisan teks ditempatkan tepat di atas baris gambar (hanya dari area yang dipertahankan).","Ke DOCX","Ke PDF","%@ · hlm. %lld","mis. model Calfa yang diunduh manual","historis","tidak ada bahasa yang dipilih","di perangkat","vertikal"]
 
+# Добавлено вместе с экспортом в Markdown
+EXTRA_KEYS = ["To Markdown", "PDF files", "Use the PDF’s own text when it has one (no OCR needed)"]
+EXTRA = {
+    "ru": ["В Markdown", "Файлы PDF", "Брать готовый текст из PDF, если он есть (без распознавания)"],
+    "de": ["Als Markdown", "PDF-Dateien", "Vorhandenen Text des PDFs verwenden (ohne OCR)"],
+    "es": ["A Markdown", "Archivos PDF", "Usar el texto propio del PDF si lo tiene (sin OCR)"],
+    "fr": ["En Markdown", "Fichiers PDF", "Utiliser le texte du PDF s’il en contient (sans OCR)"],
+    "it": ["In Markdown", "File PDF", "Usa il testo del PDF se presente (senza OCR)"],
+    "pt-BR": ["Para Markdown", "Arquivos PDF", "Usar o texto do próprio PDF, se houver (sem OCR)"],
+    "nl": ["Naar Markdown", "PDF-bestanden", "Eigen tekst van de PDF gebruiken als die er is (zonder OCR)"],
+    "pl": ["Do Markdown", "Pliki PDF", "Użyj tekstu zapisanego w PDF, jeśli jest (bez OCR)"],
+    "uk": ["У Markdown", "Файли PDF", "Брати готовий текст із PDF, якщо він є (без розпізнавання)"],
+    "tr": ["Markdown’a", "PDF dosyaları", "Varsa PDF’nin kendi metnini kullan (OCR gerekmez)"],
+    "ar": ["إلى Markdown", "ملفات PDF", "استخدام نص ملف PDF نفسه إن وُجد (بدون OCR)"],
+    "hi": ["Markdown में", "PDF फ़ाइलें", "PDF में मौजूद टेक्स्ट का उपयोग करें (OCR के बिना)"],
+    "ja": ["Markdownへ", "PDFファイル", "PDFにテキストが含まれていればそれを使う（OCR不要）"],
+    "ko": ["Markdown으로", "PDF 파일", "PDF에 텍스트가 있으면 그대로 사용 (OCR 없이)"],
+    "zh-Hans": ["导出 Markdown", "PDF 文件", "PDF 自带文字时直接使用（无需 OCR）"],
+    "zh-Hant": ["匯出 Markdown", "PDF 檔案", "PDF 內含文字時直接使用（無需 OCR）"],
+    "id": ["Ke Markdown", "File PDF", "Gunakan teks bawaan PDF jika ada (tanpa OCR)"],
+}
+KEYS += EXTRA_KEYS
+for _lang, _vals in EXTRA.items():
+    T[_lang] += _vals
+
+
 def check():
     import re
     spec = re.compile(r"%(?:\d+\$)?(?:lld|@)")
