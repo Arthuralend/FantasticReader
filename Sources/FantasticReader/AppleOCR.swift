@@ -176,10 +176,10 @@ enum AppleOCR {
             cur = nil; pendingSpace = false
         }
         for i in 0..<page.numberOfCharacters {
-            guard let ch = page.selection(for: NSRange(location: i, length: 1))?.string, !ch.isEmpty else { continue }
+            guard let sel = page.selection(for: NSRange(location: i, length: 1)), let ch = sel.string, !ch.isEmpty else { continue }
             if ch.rangeOfCharacter(from: .newlines) != nil { close(); continue }
             if ch.trimmingCharacters(in: .whitespaces).isEmpty { pendingSpace = true; continue }
-            let r = page.characterBounds(at: i)
+            let r = sel.bounds(for: page)   // characterBounds(at:) нумерует символы иначе
             guard r.width > 0, r.height > 0 else { continue }
             if let c = cur {
                 let h = max(r.height, c.rect.height)
