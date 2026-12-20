@@ -36,8 +36,9 @@ final class PDFTextTests: XCTestCase {
             AppleOCR.Line(text: $0.text, minX: $0.rect.minX, maxX: $0.rect.maxX, midY: $0.rect.midY, h: $0.rect.height)
         }).text
         XCTAssertTrue(text.contains("Quarterly report for the warehouse"), text)
-        let dbg = "string=\(page.string ?? "nil")\nfrags=" + frags.map { "\($0.text) \($0.rect)" }.joined(separator: "\n")
-        XCTAssertTrue(text.contains("| Item | Qty | Price |"), text + "\n" + dbg)
+        let dbg = ("TEXT=" + text + " STRING=" + (page.string ?? "nil") + " FRAGS=" +
+                   frags.map { "\($0.text) \($0.rect)" }.joined(separator: " ; ")).replacingOccurrences(of: "\n", with: " ‖ ")
+        XCTAssertTrue(text.contains("| Item | Qty | Price |"), dbg)
         XCTAssertTrue(text.contains("| Ink | 1 | 25.50 |"), text)
     }
 }
