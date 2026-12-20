@@ -35,7 +35,7 @@ final class PDFTextTests: XCTestCase {
         let text = AppleOCR.layout(lines: frags.map {
             AppleOCR.Line(text: $0.text, minX: $0.rect.minX, maxX: $0.rect.maxX, midY: $0.rect.midY, h: $0.rect.height)
         }).text
-        XCTAssertTrue(text.contains("Quarterly report for the warehouse"), text)
+        XCTAssertTrue(text.contains("prepared in March.\n") || text.hasSuffix("prepared in March.") || text.contains("prepared in March.\n\n"), text)
         let dbg = ("TEXT=" + text + " STRING=" + (page.string ?? "nil") + " FRAGS=" +
                    frags.map { "\($0.text) \($0.rect)" }.joined(separator: " ; ")).replacingOccurrences(of: "\n", with: " ‖ ")
         XCTAssertTrue(text.contains("| Item | Qty | Price |"), dbg)

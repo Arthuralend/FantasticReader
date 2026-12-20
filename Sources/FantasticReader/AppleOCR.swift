@@ -171,6 +171,7 @@ enum AppleOCR {
         var out: [(text: String, rect: CGRect)] = []
         var cur: (text: String, rect: CGRect)?
         var pendingSpace = false
+        var lastRect: CGRect?
         func close() {
             if let c = cur { let t = c.text.trimmingCharacters(in: .whitespaces); if !t.isEmpty { out.append((t, c.rect)) } }
             cur = nil; pendingSpace = false
@@ -181,6 +182,9 @@ enum AppleOCR {
             if ch.trimmingCharacters(in: .whitespaces).isEmpty { pendingSpace = true; continue }
             let r = sel.bounds(for: page)   // characterBounds(at:) нумерует символы иначе
             guard r.width > 0, r.height > 0 else { continue }
+            // на месте перевода строки PDFKit повторно отдаёт предыдущий символ
+            if let p = lastRect, abs(p.minX - r.minX) < 0.01, abs(p.minY - r.minY) < 0.01 { continue }
+            lastRect = r
             if let c = cur {
                 let h = max(r.height, c.rect.height)
                 let gap = r.minX - c.rect.maxX
