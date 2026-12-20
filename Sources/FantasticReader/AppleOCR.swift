@@ -144,20 +144,68 @@ enum AppleOCR {
         return (out.joined(separator: "\n\n"), boxes)
     }
 
-    /// Текстовый слой PDF (если документ не отсканирован) — строки с координатами без распознавания,
-    /// как в markitdown: сначала извлечь готовый текст, OCR — только для сканов.
+    /// Текстовый слой PDF (если документ не отсканирован) — фрагменты с координатами без распознавания.
+    /// Как в markitdown/pdfplumber: символы собираются в фрагменты по положению, большой промежуток
+    /// между символами разделяет фрагменты (колонки таблиц), а сканы идут в OCR.
     static func pdfTextLines(url: URL, pageIndex: Int) -> [OCRLine]? {
-        guard let page = PDFDocument(url: url)?.page(at: pageIndex), page.rotation % 360 == 0,
-              let text = page.string, text.filter({ $0.isLetter }).count >= 20 else { return nil }
+        guard let page = PDFDocument(url: url)?.page(at: pageIndex) else { return nil }
+        return pdfTextLines(page: page)
+    }
+
+    static func pdfTextLines(page: PDFPage) -> [OCRLine]? {
+        guard page.rotation % 360 == 0, let text = page.string, text.filter({ $0.isLetter }).count >= 20 else { return nil }
         let box = page.bounds(for: .mediaBox)
-        guard box.width > 0, box.height > 0, let sel = page.selection(for: box) else { return nil }
-        let lines = sel.selectionsByLine().compactMap { s -> Line? in
-            guard let t = s.string?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty else { return nil }
-            let b = s.bounds(for: page)
-            return Line(text: t, minX: (b.minX - box.minX) / box.width, maxX: (b.maxX - box.minX) / box.width,
-                        midY: (b.midY - box.minY) / box.height, h: b.height / box.height)
+        guard box.width > 0, box.height > 0 else { return nil }
+        let rtl = text.unicodeScalars.contains { (0x0590...0x08FF).contains($0.value) }
+        let raw = rtl ? lineSelections(page: page) : characterFragments(page: page, text: text)
+        let lines = raw.map { r -> Line in
+            Line(text: r.text, minX: (r.rect.minX - box.minX) / box.width, maxX: (r.rect.maxX - box.minX) / box.width,
+                 midY: (r.rect.midY - box.minY) / box.height, h: r.rect.height / box.height)
         }
         let result = layout(lines: lines).lines
         return result.isEmpty ? nil : result
+    }
+
+    private static func characterFragments(page: PDFPage, text: String) -> [(text: String, rect: CGRect)] {
+        let ns = text as NSString
+        var out: [(text: String, rect: CGRect)] = []
+        var cur: (text: String, rect: CGRect)?
+        var pendingSpace = false
+        func close() {
+            if let c = cur { let t = c.text.trimmingCharacters(in: .whitespaces); if !t.isEmpty { out.append((t, c.rect)) } }
+            cur = nil; pendingSpace = false
+        }
+        var i = 0
+        while i < ns.length {
+            let range = ns.rangeOfComposedCharacterSequence(at: i)
+            let ch = ns.substring(with: range)
+            i = range.location + range.length
+            if ch.rangeOfCharacter(from: .newlines) != nil { close(); continue }
+            if ch.trimmingCharacters(in: .whitespaces).isEmpty { pendingSpace = true; continue }
+            let r = page.characterBounds(at: range.location)
+            guard r.width > 0, r.height > 0 else { continue }
+            if let c = cur {
+                let h = max(r.height, c.rect.height)
+                let gap = r.minX - c.rect.maxX
+                if abs(r.midY - c.rect.midY) < h * 0.5, gap < h * 1.2, gap > -h {
+                    let space = (pendingSpace || gap > h * 0.25) && !c.text.hasSuffix(" ")
+                    cur = (c.text + (space ? " " : "") + ch, c.rect.union(r))
+                    pendingSpace = false
+                    continue
+                }
+                close()
+            }
+            cur = (ch, r); pendingSpace = false
+        }
+        close()
+        return out
+    }
+
+    private static func lineSelections(page: PDFPage) -> [(text: String, rect: CGRect)] {
+        guard let sel = page.selection(for: page.bounds(for: .mediaBox)) else { return [] }
+        return sel.selectionsByLine().compactMap { s in
+            guard let t = s.string?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty else { return nil }
+            return (t, s.bounds(for: page))
+        }
     }
 }

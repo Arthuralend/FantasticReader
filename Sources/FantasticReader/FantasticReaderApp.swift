@@ -99,7 +99,7 @@ struct ContentView: View {
             RibbonButton(title: "To DOCX", icon: "doc.plaintext",
                          disabled: !state.pages.contains { !$0.text.isEmpty }) { state.saveDOCX() }
             RibbonButton(title: "To Markdown", icon: "number",
-                         disabled: !state.pages.contains { !$0.text.isEmpty }) { state.saveMarkdown() }
+                         disabled: state.pages.isEmpty || state.busy) { Task { await state.saveMarkdown() } }
             Spacer()
             if state.busy { ProgressView().controlSize(.small).padding(.trailing, 8) }
             RibbonButton(title: "Settings", icon: "gearshape") { state.showSettings = true }

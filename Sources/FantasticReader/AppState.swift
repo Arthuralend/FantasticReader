@@ -163,20 +163,28 @@ final class AppState: ObservableObject {
 
     func recognizeSelected() async {
         guard let i = selectedIndex else { return }
-        await run { try await self.recognize(index: i) }
+        await run(needsOCR: needsOCR(pages[i])) { try await self.recognize(index: i, batch: false) }
     }
 
     func recognizeAll() async {
-        await run {
+        let todo = pages.filter { !$0.done }
+        await run(needsOCR: todo.contains(where: needsOCR)) {
             for i in self.pages.indices where !self.pages[i].done {
                 self.selection = self.pages[i].id
-                try await self.recognize(index: i)
+                try await self.recognize(index: i, batch: true)
             }
         }
     }
 
-    private func run(_ work: () async throws -> Void) async {
-        if engine == .cloudVision && visionKey.trimmingCharacters(in: .whitespaces).isEmpty { showSettings = true; return }
+    /// Страница PDF с текстовым слоем читается без OCR — ключ Cloud Vision для неё не нужен.
+    private func needsOCR(_ item: PageItem) -> Bool {
+        guard usePDFText, let idx = item.pageIndex, let page = PDFDocument(url: item.url)?.page(at: idx),
+              let text = page.string else { return true }
+        return text.filter { $0.isLetter }.count < 20
+    }
+
+    private func run(needsOCR: Bool = true, _ work: () async throws -> Void) async {
+        if needsOCR && engine == .cloudVision && visionKey.trimmingCharacters(in: .whitespaces).isEmpty { showSettings = true; return }
         busy = true; error = nil
         defer { busy = false }
         do { try await work(); status = String(localized: "Done") }
@@ -204,7 +212,8 @@ final class AppState: ObservableObject {
         }
     }
 
-    private func recognize(index i: Int) async throws {
+    /// batch: при пакетной обработке пустая страница (например, чистый лист) не останавливает работу.
+    private func recognize(index i: Int, batch: Bool) async throws {
         status = String(localized: "Recognizing page \(i + 1) of \(pages.count)…")
         let item = pages[i]
         var lines: [OCRLine] = []
@@ -213,7 +222,7 @@ final class AppState: ObservableObject {
         } else {
             lines = try await ocr(try await pageImage(item))
         }
-        if lines.isEmpty { throw OCRError("No text found by \(engine.title)") }
+        if lines.isEmpty && !batch { throw OCRError("No text found by \(engine.title)") }
         guard let j = pages.firstIndex(where: { $0.id == item.id }) else { return }
         pages[j].lines = lines
         pages[j].regions = Self.blocks(from: lines).map { Region(rect: $0) }
@@ -329,7 +338,14 @@ final class AppState: ObservableObject {
         } catch { self.error = error.localizedDescription }
     }
 
-    func saveMarkdown() {
+    /// Как markitdown: файл → Markdown за один шаг. Нераспознанные страницы сначала обрабатываются:
+    /// у PDF с текстом берётся текстовый слой, сканы и фото распознаются выбранным движком.
+    func saveMarkdown() async {
+        if pages.contains(where: { !$0.done }) {
+            await recognizeAll()
+            guard error == nil, !pages.contains(where: { !$0.done }) else { return }
+        }
+        guard pages.contains(where: { !$0.text.isEmpty }) else { error = String(localized: "No recognized text"); return }
         let panel = NSSavePanel()
         panel.allowedContentTypes = [UTType(filenameExtension: "md") ?? .plainText]
         panel.nameFieldStringValue = baseName + ".md"
